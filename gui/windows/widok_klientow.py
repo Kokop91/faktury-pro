@@ -10,17 +10,22 @@ from gui.windows.tabela import Tabela
 
 KOLUMNY = [
     ("nazwa", "Nazwa", 3),
+    ("typ_kontrahenta", "Typ", 1),
     ("nip", "NIP", 1),
     ("miejscowosc", "Miejscowość", 2),
     ("email", "Email", 2),
     ("telefon", "Telefon", 1),
 ]
 
+# Faza 29 - etykiety roli kontrahenta w tabeli (patrz app/models/enums.py:TypKontrahenta).
+_ETYKIETY_TYPU_KONTRAHENTA = {"klient": "Klient", "dostawca": "Dostawca", "oba": "Oba"}
+
 # Faza 26 - eksport pelnego katalogu klientow (nie tylko tego, co akurat jest
 # zaladowane/przefiltrowane w tabeli), zeby "dane nie byly uwiezione w appce"
 # faktycznie obejmowalo WSZYSTKICH klientow, aktywnych i nieaktywnych.
 KOLUMNY_CSV_KLIENTOW = [
     ("nazwa", "Nazwa"),
+    ("typ_kontrahenta", "Typ kontrahenta"),
     ("nip", "NIP"),
     ("ulica", "Ulica"),
     ("kod_pocztowy", "Kod pocztowy"),
@@ -204,7 +209,14 @@ class WidokKlientow(ctk.CTkFrame):
             klienci = [k for k in self._klienci if szukana_fraza in k["nazwa"].lower()]
         else:
             klienci = self._klienci
-        self._tabela.ustaw_dane(klienci)
+        self._tabela.ustaw_dane(
+            klienci,
+            formatery={
+                "typ_kontrahenta": lambda k: _ETYKIETY_TYPU_KONTRAHENTA.get(
+                    k.get("typ_kontrahenta"), "Klient"
+                )
+            },
+        )
 
     def _otworz_formularz(self) -> None:
         FormularzKlienta(self, on_zapisano=self.odswiez)
@@ -223,7 +235,12 @@ class WidokKlientow(ctk.CTkFrame):
 
         def sukces(klienci: list[dict]) -> None:
             ustaw_tekst_ladowania(self._przycisk_eksportuj, False, "Eksportuj do CSV")
-            formatery = {"aktywny": lambda k: "Tak" if k["aktywny"] else "Nie"}
+            formatery = {
+                "aktywny": lambda k: "Tak" if k["aktywny"] else "Nie",
+                "typ_kontrahenta": lambda k: _ETYKIETY_TYPU_KONTRAHENTA.get(
+                    k.get("typ_kontrahenta"), "Klient"
+                ),
+            }
             eksportuj_do_csv(self, klienci, KOLUMNY_CSV_KLIENTOW, "klienci.csv", formatery=formatery)
 
         def blad(e: api_client.ApiError) -> None:

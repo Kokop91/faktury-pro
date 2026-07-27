@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.enums import TypKontrahenta
 from app.schemas.klient import (
     KlientCreate,
     KlientImportWiersz,
@@ -39,9 +40,10 @@ def lista_klientow(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
     tylko_aktywni: bool = Query(default=True),
+    typ_kontrahenta: TypKontrahenta | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
-    return klienci_service.lista_klientow(db, skip, limit, tylko_aktywni)
+    return klienci_service.lista_klientow(db, skip, limit, tylko_aktywni, typ_kontrahenta)
 
 
 @router.get("/{klient_id}", response_model=KlientOut)

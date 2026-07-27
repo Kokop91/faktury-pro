@@ -17,6 +17,9 @@ class Produkt(Base):
     nazwa: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     jednostka_miary: Mapped[str] = mapped_column(String(20), nullable=False)
     cena_netto_grosze: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # Faza 29 - opcjonalny kod PKWiU/CN, drukowany przed nazwa towaru na
+    # dokumentach magazynowych/handlowych w formacie "(PKWiU/CN:{kod}){nazwa}".
+    kod_pkwiu_cn: Mapped[str | None] = mapped_column(String(50))
     # Faza 25 - koszt zakupu/wytworzenia jednostkowy, OPCJONALNY (appka nie zna
     # go automatycznie znikad). Produkty bez tej wartosci sa pomijane w
     # rentownosc_service.rentownosc_produktow, nigdy traktowane jako koszt=0.
@@ -54,3 +57,11 @@ class Produkt(Base):
     stany_magazynowe: Mapped[list["StanMagazynowy"]] = relationship(
         back_populates="produkt"
     )
+
+    @property
+    def nazwa_z_kodem(self) -> str:
+        """Nazwa poprzedzona kodem PKWiU/CN (Faza 29), do wydruku na
+        dokumentach magazynowych/handlowych - patrz app/services/pdf.py."""
+        if self.kod_pkwiu_cn:
+            return f"(PKWiU/CN:{self.kod_pkwiu_cn}){self.nazwa}"
+        return self.nazwa

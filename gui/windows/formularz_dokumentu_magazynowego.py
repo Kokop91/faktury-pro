@@ -69,20 +69,26 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
         magazyny = api_client.pobierz_magazyny(tylko_aktywne=True, limit=200)
         produkty = api_client.pobierz_produkty(tylko_aktywne=True, limit=200)
         faktury = api_client.pobierz_faktury(limit=200)
-        return magazyny, produkty, faktury
+        # Bez filtra typ_kontrahenta - to samo pole obsluguje odbiorce (WZ) i
+        # dostawce (PZ), a typ dokumentu moze sie zmienic w trakcie
+        # wypelniania formularza (patrz _na_zmiane_typu) - prostszy jeden
+        # wspolny dropdown niz dwie dynamicznie przelaczane listy.
+        klienci = api_client.pobierz_klientow(tylko_aktywni=True, limit=200)
+        return magazyny, produkty, faktury, klienci
 
     def _blad_wczytania(self, e: api_client.ApiError) -> None:
         komunikat_bledu(self, e.komunikat)
         self.destroy()
 
     def _po_wczytaniu(self, wynik) -> None:
-        magazyny, produkty, faktury = wynik
+        magazyny, produkty, faktury, klienci = wynik
         self._magazyny = magazyny
         # Tylko towary magazynowe - uslugi nigdy nie wystepuja w dokumentach
         # magazynowych (CLAUDE.md, regula 5).
         self._produkty_magazynowe = [p for p in produkty if p["jest_magazynowy"]]
         self._faktury = faktury
         self._id_faktury_wg_numeru = {f["numer"]: f["id"] for f in faktury}
+        self._klienci = klienci
         self._etykieta_ladowania.destroy()
         self._zbuduj_formularz()
 
@@ -216,10 +222,62 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
                     self._pole_faktura.insert(0, numer)
             self._pole_faktura.configure(state="disabled")
 
+        # Kontrahent (Faza 29) - odbiorca dla WZ, dostawca dla PZ (patrz
+        # app/models/dokument_magazynowy.py) - widoczny tylko dla tych dwoch
+        # typow (_na_zmiane_typu nizej), puste dla PW/RW/MM.
+        etykiety_klientow = ["(brak)"] + [
+            f"{k['nazwa']} (#{k['id']})" for k in self._klienci
+        ]
+        self._id_klienta_wg_etykiety = {
+            f"{k['nazwa']} (#{k['id']})": k["id"] for k in self._klienci
+        }
+        etykieta_kontrahenta_poczatkowa = "(brak)"
+        if dok and dok.get("kontrahent_id"):
+            nazwa_wg_id_klienta = {k["id"]: k["nazwa"] for k in self._klienci}
+            nazwa = nazwa_wg_id_klienta.get(dok["kontrahent_id"])
+            if nazwa:
+                etykieta_kontrahenta_poczatkowa = f"{nazwa} (#{dok['kontrahent_id']})"
+        self._var_kontrahent = ctk.StringVar(value=etykieta_kontrahenta_poczatkowa)
+        self._ramka_kontrahent, _ = self._pole(
+            przewijany,
+            5,
+            "Kontrahent (odbiorca / dostawca)",
+            lambda m: ctk.CTkOptionMenu(
+                m,
+                values=etykiety_klientow,
+                variable=self._var_kontrahent,
+                fg_color=styl.KOLOR_AKCENT,
+                button_color=styl.KOLOR_AKCENT,
+                button_hover_color=styl.KOLOR_AKCENT_HOVER,
+            ),
+        )
+
+        # Budowa (Faza 29) - tylko na WZ.
+        self._ramka_budowa, self._pole_budowa = self._pole(
+            przewijany, 6, "Budowa (opcjonalnie)",
+            lambda m: ctk.CTkEntry(m, font=styl.CZCIONKA_TRESC),
+        )
+        if dok and dok.get("budowa"):
+            self._pole_budowa.insert(0, dok["budowa"])
+
+        # Uwagi (Faza 29) - wszystkie typy.
+        ramka_uwagi = ctk.CTkFrame(przewijany, fg_color="transparent")
+        ramka_uwagi.grid(
+            row=7, column=0, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
+        )
+        ctk.CTkLabel(
+            ramka_uwagi, text="Uwagi (opcjonalnie)", font=styl.CZCIONKA_ETYKIETA,
+            text_color=styl.KOLOR_TEKST_DRUGORZEDNY, anchor="w",
+        ).pack(fill="x", pady=(0, styl.ODSTEP_ETYKIETA))
+        self._pole_uwagi = ctk.CTkTextbox(ramka_uwagi, font=styl.CZCIONKA_TRESC, height=60)
+        self._pole_uwagi.pack(fill="x")
+        if dok and dok.get("uwagi"):
+            self._pole_uwagi.insert("1.0", dok["uwagi"])
+
         # Pozycje
         ramka_pozycji = ctk.CTkFrame(przewijany, fg_color="transparent")
         ramka_pozycji.grid(
-            row=5, column=0, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
+            row=8, column=0, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
         )
         ramka_pozycji.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
@@ -297,6 +355,15 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
             self._ramka_docelowy.grid()
         else:
             self._ramka_docelowy.grid_remove()
+
+        if typ in ("wz", "pz"):
+            self._ramka_kontrahent.grid()
+        else:
+            self._ramka_kontrahent.grid_remove()
+        if typ == "wz":
+            self._ramka_budowa.grid()
+        else:
+            self._ramka_budowa.grid_remove()
 
     # -- pozycje --------------------------------------------------
 
@@ -406,10 +473,23 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
             return None
         self._banner.ukryj()
 
+        kontrahent_id = None
+        if typ in ("wz", "pz"):
+            kontrahent_id = self._id_klienta_wg_etykiety.get(self._var_kontrahent.get())
+        budowa = self._pole_budowa.get().strip() if typ == "wz" else ""
+        uwagi = self._pole_uwagi.get("1.0", "end").strip()
+
         if self._dokument_edytowany:
             # DokumentMagazynowyUpdate - typ/magazyny/faktura sa niezmienne
             # (patrz konstruktor), wiec nie sa czescia payloadu edycji.
-            return {"data_dokumentu": data_dokumentu.isoformat(), "pozycje": pozycje_dane}
+            dane_update: dict = {
+                "data_dokumentu": data_dokumentu.isoformat(),
+                "pozycje": pozycje_dane,
+                "kontrahent_id": kontrahent_id,
+                "budowa": budowa or None,
+                "uwagi": uwagi or None,
+            }
+            return dane_update
 
         dane: dict = {
             "typ": typ,
@@ -424,6 +504,12 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
             dane["faktura_powiazana_id"] = faktura_powiazana_id
         elif numer_faktury_tekst is not None:
             dane["numer_faktury_tekst"] = numer_faktury_tekst
+        if kontrahent_id is not None:
+            dane["kontrahent_id"] = kontrahent_id
+        if budowa:
+            dane["budowa"] = budowa
+        if uwagi:
+            dane["uwagi"] = uwagi
         return dane
 
     def _zapisz(self) -> None:

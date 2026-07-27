@@ -15,6 +15,9 @@ class Magazyn(Base):
 
     nazwa: Mapped[str] = mapped_column(String(255), nullable=False)
     lokalizacja: Mapped[str | None] = mapped_column(String(500))
+    # Faza 29 - krotki symbol magazynu (np. "MAG"), drukowany na dokumentach
+    # magazynowych obok pelnej nazwy.
+    kod: Mapped[str | None] = mapped_column(String(20))
 
     aktywny: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 

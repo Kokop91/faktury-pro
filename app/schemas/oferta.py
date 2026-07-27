@@ -34,6 +34,9 @@ class OfertaCreate(BaseModel):
     data_waznosci: date
     waluta: str | None = Field(default=None, min_length=3, max_length=3)
     kurs_waluty: Decimal = Field(default=Decimal("1"), gt=0)
+    # Faza 29 - patrz komentarz przy modelu Oferta.
+    budowa: str | None = Field(default=None, max_length=255)
+    warunki_handlowe: str | None = Field(default=None, max_length=5000)
     pozycje: list[PozycjaOfertyCreate] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -49,6 +52,8 @@ class OfertaUpdate(BaseModel):
     data_waznosci: date | None = None
     waluta: str | None = Field(default=None, min_length=3, max_length=3)
     kurs_waluty: Decimal | None = Field(default=None, gt=0)
+    budowa: str | None = Field(default=None, max_length=255)
+    warunki_handlowe: str | None = Field(default=None, max_length=5000)
     pozycje: list[PozycjaOfertyCreate] | None = None
 
 
@@ -66,6 +71,8 @@ class OfertaOut(BaseModel):
     data_waznosci: date
     waluta: str
     kurs_waluty: Decimal
+    budowa: str | None
+    warunki_handlowe: str | None
     status: StatusOferty
     status_efektywny: StatusOferty
     faktura_wygenerowana_id: int | None

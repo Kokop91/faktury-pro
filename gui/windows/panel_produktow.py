@@ -23,6 +23,7 @@ KOLUMNY = [
 # widoku) - patrz mirror w gui/windows/widok_klientow.py:KOLUMNY_CSV_KLIENTOW.
 KOLUMNY_CSV_PRODUKTOW = [
     ("nazwa", "Nazwa"),
+    ("kod_pkwiu_cn", "Kod PKWiU/CN"),
     ("jednostka_miary", "Jednostka miary"),
     ("cena_netto_grosze", "Cena netto"),
     ("koszt_zakupu_grosze", "Koszt zakupu"),

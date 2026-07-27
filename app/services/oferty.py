@@ -111,7 +111,9 @@ def utworz_oferte(db: Session, dane: OfertaCreate) -> Oferta:
     klient = _pobierz_klienta_lub_404(db, dane.klient_id)
 
     waluta = dane.waluta or klient.domyslna_waluta
-    numer = nastepny_numer_oferty(db, dane.data_wystawienia.year)
+    numer = nastepny_numer_oferty(
+        db, dane.data_wystawienia.year, dane.data_wystawienia.month
+    )
     pozycje = _przelicz_pozycje(dane.pozycje)
 
     oferta = Oferta(
@@ -121,6 +123,8 @@ def utworz_oferte(db: Session, dane: OfertaCreate) -> Oferta:
         data_waznosci=dane.data_waznosci,
         waluta=waluta,
         kurs_waluty=dane.kurs_waluty,
+        budowa=dane.budowa,
+        warunki_handlowe=dane.warunki_handlowe,
         status=StatusOferty.ROBOCZA,
         pozycje=pozycje,
     )

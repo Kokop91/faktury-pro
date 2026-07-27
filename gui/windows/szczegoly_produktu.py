@@ -76,6 +76,10 @@ class SzczegolyProduktu(OknoFormularza):
         typ_tekst = "Towar magazynowy" if produkt["jest_magazynowy"] else "Usługa"
         wiersze_info = [
             ("Typ", typ_tekst),
+        ]
+        if produkt.get("kod_pkwiu_cn"):
+            wiersze_info.append(("Kod PKWiU/CN", produkt["kod_pkwiu_cn"]))
+        wiersze_info += [
             ("Jednostka miary", produkt["jednostka_miary"]),
             ("Cena netto", formatowanie.formatuj_kwote(produkt["cena_netto_grosze"])),
             (

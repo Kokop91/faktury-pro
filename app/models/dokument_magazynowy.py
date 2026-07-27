@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Date, Enum, ForeignKey, String
+from sqlalchemy import Date, Enum, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -61,6 +61,27 @@ class DokumentMagazynowy(Base):
     # papierowa, z innego okresu) - to pole istnieje wylacznie do tego celu.
     numer_faktury_tekst: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
+    # Faza 29 - kontrahent zewnetrzny dokumentu, kontekstowo interpretowany
+    # wg typu: dla WZ to odbiorca (komu wydajemy towar), dla PZ to dostawca
+    # (od kogo przyjmujemy towar) - ten sam column, inna etykieta na wydruku
+    # (patrz app/services/pdf.py). Dla PW/RW/MM zostaje puste - te typy nie
+    # maja zewnetrznej strony.
+    kontrahent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("klienci.id"), nullable=True
+    )
+    # "Budowa" (nazwa budowy/projektu) - drukowana wylacznie na WZ. "Uwagi"
+    # (dluzszy, wieloliniowy tekst) - na wszystkich typach dokumentu.
+    budowa: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    uwagi: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # Faza 29 - PZ wygenerowane z ZDD (jeden klik z przegladem w GUI, mirror
+    # faktura_powiazana_id/Faza 19) - wylacznie informacyjne/zabezpieczenie
+    # przed duplikacja (patrz GET /dokumenty-magazynowe?zamowienie_zrodlowe_id=),
+    # zadna logika magazynowa nie odwoluje sie do tego pola automatycznie.
+    zamowienie_zrodlowe_id: Mapped[int | None] = mapped_column(
+        ForeignKey("zamowienia_do_dostawcy.id"), nullable=True
+    )
+
     utworzono: Mapped[datetime] = mapped_column(server_default=func.now())
     zaktualizowano: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()
@@ -74,6 +95,10 @@ class DokumentMagazynowy(Base):
     )
     faktura_powiazana: Mapped["Faktura | None"] = relationship(
         foreign_keys=[faktura_powiazana_id]
+    )
+    kontrahent: Mapped["Klient | None"] = relationship(foreign_keys=[kontrahent_id])
+    zamowienie_zrodlowe: Mapped["ZamowienieDoDostawcy | None"] = relationship(
+        back_populates="dokumenty_wygenerowane"
     )
     pozycje: Mapped[list["PozycjaDokumentuMagazynowego"]] = relationship(
         back_populates="dokument", cascade="all, delete-orphan"

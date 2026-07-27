@@ -120,6 +120,10 @@ class SzczegolyOferty(OknoFormularza):
             ("Oferta ważna do", formatowanie.formatuj_date(oferta["data_waznosci"]), None),
             ("Waluta", waluta_tekst, None),
         ]
+        if oferta.get("budowa"):
+            wiersze_info.append(("Budowa", oferta["budowa"], None))
+        if oferta.get("warunki_handlowe"):
+            wiersze_info.append(("Warunki handlowe", oferta["warunki_handlowe"], None))
 
         for etykieta, wartosc, kolor in wiersze_info:
             wiersz = ctk.CTkFrame(naglowek, fg_color="transparent")

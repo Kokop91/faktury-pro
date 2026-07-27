@@ -58,6 +58,14 @@ KOLORY_STATUSU_OFERTY: dict[str, tuple[str, str]] = {
     "wygasla": KOLOR_BLAD,
 }
 
+# Faza 29 - ZDD (Zamowienie do dostawcy), mirror KOLORY_STATUSU_OFERTY.
+KOLORY_STATUSU_ZDD: dict[str, tuple[str, str]] = {
+    "robocze": KOLOR_TEKST_DRUGORZEDNY,
+    "wyslane": KOLOR_TEKST_GLOWNY,
+    "zrealizowane": KOLOR_SUKCES,
+    "anulowane": KOLOR_BLAD,
+}
+
 SZEROKOSC_SIDEBAR = 220
 ODSTEP_MIKRO = 4
 ODSTEP_ETYKIETA = 2

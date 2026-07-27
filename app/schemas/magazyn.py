@@ -17,6 +17,8 @@ class ProduktBase(BaseModel):
     domyslna_stawka_vat: StawkaVat = StawkaVat.STAWKA_23
     jest_magazynowy: bool
     objety_zalacznikiem_15: bool = False
+    # Faza 29 - opcjonalny kod PKWiU/CN, patrz app/models/produkt.py.
+    kod_pkwiu_cn: str | None = Field(default=None, max_length=50)
 
 
 class ProduktCreate(ProduktBase):
@@ -65,6 +67,8 @@ class ProduktImportWynik(BaseModel):
 class MagazynBase(BaseModel):
     nazwa: str = Field(min_length=1, max_length=255)
     lokalizacja: str | None = Field(default=None, max_length=500)
+    # Faza 29 - krotki symbol magazynu, patrz app/models/magazyn.py.
+    kod: str | None = Field(default=None, max_length=20)
 
 
 class MagazynCreate(MagazynBase):
@@ -127,6 +131,16 @@ class DokumentMagazynowyCreate(BaseModel):
     # app/models/dokument_magazynowy.py. Wypelniane przez GUI TYLKO gdy numer
     # zostal wpisany, ale nie dopasowany do zadnej faktury w systemie.
     numer_faktury_tekst: str | None = Field(default=None, max_length=100)
+    # Faza 29 - kontrahent (odbiorca dla WZ / dostawca dla PZ, patrz
+    # app/models/dokument_magazynowy.py), "budowa" (tylko WZ) i "uwagi"
+    # (wszystkie typy) - wszystkie opcjonalne.
+    kontrahent_id: int | None = None
+    budowa: str | None = Field(default=None, max_length=255)
+    uwagi: str | None = Field(default=None, max_length=5000)
+    # Faza 29 - ustawiane WYLACZNIE przez formularz_pz_z_zamowienia.py (mirror
+    # formularz_wz_z_faktury.py z Fazy 19), niezmienne po utworzeniu (patrz
+    # DokumentMagazynowyUpdate - celowo brak tego pola tam).
+    zamowienie_zrodlowe_id: int | None = None
     pozycje: list[PozycjaDokumentuMagazynowegoCreate] = Field(min_length=1)
 
 
@@ -140,6 +154,9 @@ class DokumentMagazynowyUpdate(BaseModel):
     dalej wymaga usuniecia i utworzenia dokumentu od nowa, jak dzis."""
 
     data_dokumentu: date | None = None
+    kontrahent_id: int | None = None
+    budowa: str | None = Field(default=None, max_length=255)
+    uwagi: str | None = Field(default=None, max_length=5000)
     pozycje: list[PozycjaDokumentuMagazynowegoCreate] | None = Field(
         default=None, min_length=1
     )
@@ -157,6 +174,10 @@ class DokumentMagazynowyOut(BaseModel):
     magazyn_docelowy_id: int | None
     faktura_powiazana_id: int | None
     numer_faktury_tekst: str | None
+    kontrahent_id: int | None
+    budowa: str | None
+    uwagi: str | None
+    zamowienie_zrodlowe_id: int | None
     pozycje: list[PozycjaDokumentuMagazynowegoOut]
     utworzono: datetime
     zaktualizowano: datetime

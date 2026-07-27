@@ -1,10 +1,11 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Enum, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.database import Base
+from app.models.enums import TypKontrahenta
 
 
 class Klient(Base):
@@ -30,6 +31,17 @@ class Klient(Base):
     )
 
     aktywny: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+    # Faza 29 - rola kontrahenta (klient/dostawca/oba), patrz app/models/enums.py:
+    # TypKontrahenta. Domyslnie KLIENT (server_default), zeby wszystkie
+    # istniejace wiersze sprzed tej kolumny zachowaly dotychczasowe zachowanie
+    # (widoczne wszedzie tam, gdzie appka dzis wybiera klienta).
+    typ_kontrahenta: Mapped[TypKontrahenta] = mapped_column(
+        Enum(TypKontrahenta, name="typ_kontrahenta"),
+        nullable=False,
+        default=TypKontrahenta.KLIENT,
+        server_default=TypKontrahenta.KLIENT.name,
+    )
 
     utworzono: Mapped[datetime] = mapped_column(server_default=func.now())
     zaktualizowano: Mapped[datetime] = mapped_column(

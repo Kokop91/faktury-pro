@@ -1,10 +1,17 @@
+import os
+from tkinter import filedialog
 from typing import Callable
 
 import customtkinter as ctk
 
 from gui import api_client, formatowanie, styl
 from gui.watki import uruchom_w_tle
-from gui.widgets_pomocnicze import komunikat_bledu, pokaz_toast, potwierdz, ustaw_tekst_ladowania
+from gui.widgets_pomocnicze import (
+    komunikat_bledu,
+    pokaz_toast,
+    potwierdz,
+    ustaw_tekst_ladowania,
+)
 from gui.windows.baza_formularza import OknoFormularza
 from gui.windows.formularz_dokumentu_magazynowego import FormularzDokumentuMagazynowego
 from gui.windows.tabela import Tabela
@@ -56,16 +63,20 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
             if dokument.get("faktura_powiazana_id"):
                 faktura = api_client.pobierz_fakture(dokument["faktura_powiazana_id"])
                 faktura_numer = faktura["numer"]
-            return dokument, magazyny, produkty, faktura_numer
+            kontrahent_nazwa = None
+            if dokument.get("kontrahent_id"):
+                kontrahent = api_client.pobierz_klienta(dokument["kontrahent_id"])
+                kontrahent_nazwa = kontrahent["nazwa"]
+            return dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa
 
         def sukces(wynik) -> None:
-            dokument, magazyny, produkty, faktura_numer = wynik
+            dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa = wynik
             if odswiezenie:
                 for dziecko in self.winfo_children():
                     dziecko.destroy()
             else:
                 self._etykieta_ladowania.destroy()
-            self._zbuduj_widok(dokument, magazyny, produkty, faktura_numer)
+            self._zbuduj_widok(dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa)
 
         def blad(e: api_client.ApiError) -> None:
             komunikat_bledu(self, e.komunikat)
@@ -80,6 +91,7 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
         magazyny: list[dict],
         produkty: list[dict],
         faktura_numer: str | None,
+        kontrahent_nazwa: str | None = None,
     ) -> None:
         self._dokument = dokument
         self.grid_columnconfigure(0, weight=1)
@@ -137,6 +149,12 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
             wiersze_info.append(
                 ("Numer faktury (poza systemem)", dokument["numer_faktury_tekst"])
             )
+        if kontrahent_nazwa:
+            wiersze_info.append(("Kontrahent", kontrahent_nazwa))
+        if dokument.get("budowa"):
+            wiersze_info.append(("Budowa", dokument["budowa"]))
+        if dokument.get("uwagi"):
+            wiersze_info.append(("Uwagi", dokument["uwagi"]))
 
         for etykieta, wartosc in wiersze_info:
             wiersz = ctk.CTkFrame(naglowek, fg_color="transparent")
@@ -158,11 +176,21 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
             ).pack(side="left")
         ctk.CTkFrame(naglowek, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
 
+        pasek_akcji = ctk.CTkFrame(naglowek, fg_color="transparent")
+        pasek_akcji.pack(
+            fill="x", padx=styl.ODSTEP_SREDNI, pady=(0, styl.ODSTEP_SREDNI)
+        )
+        self._przycisk_pdf = ctk.CTkButton(
+            pasek_akcji,
+            text="Pobierz PDF",
+            font=styl.CZCIONKA_TRESC,
+            fg_color=styl.KOLOR_AKCENT,
+            hover_color=styl.KOLOR_AKCENT_HOVER,
+            command=self._pobierz_pdf,
+        )
+        self._przycisk_pdf.pack(side="left", padx=(0, styl.ODSTEP_MALY))
+
         if dokument["status"] == "roboczy":
-            pasek_akcji = ctk.CTkFrame(naglowek, fg_color="transparent")
-            pasek_akcji.pack(
-                fill="x", padx=styl.ODSTEP_SREDNI, pady=(0, styl.ODSTEP_SREDNI)
-            )
             ctk.CTkButton(
                 pasek_akcji,
                 text="Edytuj",
@@ -219,6 +247,45 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
         tabela.ustaw_dane(dokument["pozycje"], formatery=formatery)
 
     # -- akcje (Faza 27) --------------------------------------------------
+
+    def _pobierz_pdf(self) -> None:
+        ustaw_tekst_ladowania(self._przycisk_pdf, True, "Pobierz PDF", "Generowanie PDF...")
+
+        def zadanie():
+            return api_client.pobierz_pdf_dokumentu_magazynowego(self._dokument_id)
+
+        def sukces(tresc: bytes) -> None:
+            ustaw_tekst_ladowania(self._przycisk_pdf, False, "Pobierz PDF")
+            numer_bezpieczny = self._dokument["numer"].replace("/", "_")
+            sciezka = filedialog.asksaveasfilename(
+                parent=self,
+                title="Zapisz dokument jako PDF",
+                defaultextension=".pdf",
+                initialfile=f"dokument_{numer_bezpieczny}.pdf",
+                filetypes=[("Plik PDF", "*.pdf")],
+            )
+            if not sciezka:
+                return
+            try:
+                with open(sciezka, "wb") as plik:
+                    plik.write(tresc)
+            except OSError as e:
+                komunikat_bledu(self, f"Nie udało się zapisać pliku: {e}")
+                return
+            if potwierdz(
+                self,
+                f"Zapisano plik:\n{sciezka}\n\nOtworzyć go teraz?",
+                tytul="Zapisano",
+                tekst_tak="Otwórz",
+                tekst_nie="Zamknij",
+            ):
+                os.startfile(sciezka)
+
+        def blad(e: api_client.ApiError) -> None:
+            ustaw_tekst_ladowania(self._przycisk_pdf, False, "Pobierz PDF")
+            komunikat_bledu(self, e.komunikat)
+
+        uruchom_w_tle(self, zadanie, sukces, blad)
 
     def _edytuj(self) -> None:
         FormularzDokumentuMagazynowego(

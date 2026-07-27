@@ -23,6 +23,7 @@ from app.models.licznik_numeracji import LicznikNumeracji
 from app.models.licznik_numeracji_inwentaryzacji import LicznikNumeracjiInwentaryzacji
 from app.models.licznik_numeracji_magazynowej import LicznikNumeracjiMagazynowej
 from app.models.licznik_numeracji_ofert import LicznikNumeracjiOfert
+from app.models.licznik_numeracji_zdd import LicznikNumeracjiZdd
 from app.models.magazyn import Magazyn
 from app.models.oferta import Oferta
 from app.models.platnosc_faktury import PlatnoscFaktury
@@ -36,6 +37,7 @@ from app.models.przypomnienie_platnosci import PrzypomnieniePlatnosci
 from app.models.stan_magazynowy import StanMagazynowy
 from app.models.szablon_cykliczny import SzablonCykliczny
 from app.models.weryfikacja_bialej_listy import WeryfikacjaBialejListy
+from app.models.zamowienie_do_dostawcy import PozycjaZamowieniaDoDostawcy, ZamowienieDoDostawcy
 
 __all__ = [
     "Firma",
@@ -47,6 +49,7 @@ __all__ = [
     "LicznikNumeracjiMagazynowej",
     "LicznikNumeracjiInwentaryzacji",
     "LicznikNumeracjiOfert",
+    "LicznikNumeracjiZdd",
     "Produkt",
     "Magazyn",
     "StanMagazynowy",
@@ -74,4 +77,6 @@ __all__ = [
     "PrzypomnieniePlatnosci",
     "TypPrzypomnienia",
     "KosztReczny",
+    "ZamowienieDoDostawcy",
+    "PozycjaZamowieniaDoDostawcy",
 ]

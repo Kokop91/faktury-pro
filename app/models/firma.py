@@ -73,6 +73,15 @@ class Firma(Base):
     przypomnienia_szablon_temat: Mapped[str | None] = mapped_column(String(255))
     przypomnienia_szablon_tresc: Mapped[str | None] = mapped_column(Text)
 
+    # Faza 29 - osoba wystawiajaca dokumenty (drukowana jako "Przygotowal(a)"
+    # na WZ/ZDD/ofertach), adres strony www do stopki dokumentow, i domyslny
+    # szablon warunkow handlowych podstawiany automatycznie przy tworzeniu
+    # nowej oferty (patrz gui/windows/formularz_oferty.py) - zeby nie trzeba
+    # bylo przepisywac tych samych warunkow za kazdym razem.
+    przygotowal: Mapped[str | None] = mapped_column(String(255))
+    strona_www: Mapped[str | None] = mapped_column(String(255))
+    domyslne_warunki_handlowe: Mapped[str | None] = mapped_column(Text)
+
     utworzono: Mapped[datetime] = mapped_column(server_default=func.now())
     zaktualizowano: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()

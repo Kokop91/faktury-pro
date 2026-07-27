@@ -39,6 +39,21 @@ _PLACEHOLDERY: dict[str, str] = {
     "telefon": "np. +48 123 456 789",
 }
 
+# Faza 29 - rola kontrahenta (patrz app/models/enums.py:TypKontrahenta).
+ETYKIETA_KLIENT = "Klient"
+ETYKIETA_DOSTAWCA = "Dostawca"
+ETYKIETA_OBA = "Oba"
+_ETYKIETY_WG_TYPU = {
+    "klient": ETYKIETA_KLIENT,
+    "dostawca": ETYKIETA_DOSTAWCA,
+    "oba": ETYKIETA_OBA,
+}
+_TYP_WG_ETYKIETY = {
+    ETYKIETA_KLIENT: "klient",
+    ETYKIETA_DOSTAWCA: "dostawca",
+    ETYKIETA_OBA: "oba",
+}
+
 
 class FormularzKlienta(OknoFormularza):
     def __init__(self, master, on_zapisano: Callable[[], None], klient: dict | None = None):
@@ -141,6 +156,26 @@ class FormularzKlienta(OknoFormularza):
                 wpis.insert(0, wartosc_startowa)
             self._pola[klucz] = wpis
 
+        ctk.CTkLabel(
+            kontener,
+            text="Rola kontrahenta",
+            font=styl.CZCIONKA_ETYKIETA,
+            text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
+            anchor="w",
+        ).pack(fill="x", pady=(styl.ODSTEP_MALY, 2))
+        typ_startowy = _ETYKIETY_WG_TYPU.get(
+            (klient or {}).get("typ_kontrahenta", "klient"), ETYKIETA_KLIENT
+        )
+        self._var_typ_kontrahenta = ctk.StringVar(value=typ_startowy)
+        ctk.CTkSegmentedButton(
+            kontener,
+            values=[ETYKIETA_KLIENT, ETYKIETA_DOSTAWCA, ETYKIETA_OBA],
+            variable=self._var_typ_kontrahenta,
+            font=styl.CZCIONKA_TRESC,
+            selected_color=styl.KOLOR_AKCENT,
+            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
+        ).pack(fill="x")
+
         przyciski = ctk.CTkFrame(self, fg_color="transparent")
         przyciski.pack(fill="x", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
 
@@ -236,6 +271,8 @@ class FormularzKlienta(OknoFormularza):
             except ValueError:
                 self._banner.pokaz("Termin płatności musi być liczbą całkowitą dni.")
                 return None
+
+        dane["typ_kontrahenta"] = _TYP_WG_ETYKIETY[self._var_typ_kontrahenta.get()]
 
         self._banner.ukryj()
         return dane

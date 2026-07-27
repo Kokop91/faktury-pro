@@ -43,6 +43,11 @@ class FirmaBase(BaseModel):
     przypomnienia_szablon_temat: str | None = Field(default=None, max_length=255)
     przypomnienia_szablon_tresc: str | None = Field(default=None, max_length=5000)
 
+    # Faza 29 - patrz komentarz przy modelu Firma.
+    przygotowal: str | None = Field(default=None, max_length=255)
+    strona_www: str | None = Field(default=None, max_length=255)
+    domyslne_warunki_handlowe: str | None = Field(default=None, max_length=5000)
+
     _waliduj_nip = field_validator("nip", mode="before")(waliduj_nip)
     _waliduj_kod_pocztowy = field_validator("kod_pocztowy")(waliduj_kod_pocztowy)
     _waliduj_telefon = field_validator("telefon")(waliduj_telefon)
@@ -81,6 +86,10 @@ class FirmaUpdate(BaseModel):
     przypomnienia_dni_po: int | None = Field(default=None, ge=0, le=365)
     przypomnienia_szablon_temat: str | None = Field(default=None, max_length=255)
     przypomnienia_szablon_tresc: str | None = Field(default=None, max_length=5000)
+
+    przygotowal: str | None = Field(default=None, max_length=255)
+    strona_www: str | None = Field(default=None, max_length=255)
+    domyslne_warunki_handlowe: str | None = Field(default=None, max_length=5000)
 
     _waliduj_nip = field_validator("nip", mode="before")(waliduj_nip)
     _waliduj_kod_pocztowy = field_validator("kod_pocztowy")(waliduj_kod_pocztowy)

@@ -152,3 +152,153 @@ table.podsumowanie-vat thead th {
     font-size: 12pt;
     font-weight: bold;
 }
+
+/* Faza 29 - dodatki wspolne dla dokumentow magazynowych (WZ/PZ/PW/RW/MM) i
+   ZDD/OF: nagłówek z tytułem po prawej, ramka kodu magazynu, uwagi,
+   potwierdzenie odbioru, stopka strony. */
+
+.naglowek-prawy {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12pt;
+}
+
+.naglowek-prawy .tytul {
+    text-align: right;
+}
+
+.naglowek-prawy .tytul h1 {
+    font-size: 15pt;
+    margin: 0 0 2pt 0;
+}
+
+.naglowek-prawy .tytul p {
+    margin: 1pt 0;
+    font-size: 10pt;
+    color: #444444;
+}
+
+.blok-wystawcy {
+    margin-top: 8pt;
+    text-align: right;
+    font-size: 9.5pt;
+}
+
+.blok-wystawcy p {
+    margin: 1pt 0;
+}
+
+.ramka-magazynu {
+    margin-bottom: 12pt;
+    padding: 6pt 8pt;
+    border: 1px solid #999999;
+    background: #f5f5f5;
+}
+
+.ramka-magazynu p {
+    margin: 1pt 0;
+    font-weight: bold;
+}
+
+.uwagi {
+    margin-bottom: 12pt;
+    padding: 6pt 8pt;
+    border-left: 3px solid #999999;
+}
+
+.uwagi h2 {
+    font-size: 10pt;
+    text-transform: uppercase;
+    color: #666666;
+    margin: 0 0 4pt 0;
+}
+
+.uwagi p {
+    margin: 0;
+    white-space: pre-line;
+}
+
+.potwierdzenie-odbioru {
+    margin: 16pt 0 12pt 0;
+    padding: 8pt;
+    border: 1px solid #1a1a1a;
+}
+
+.potwierdzenie-odbioru h2 {
+    font-size: 10pt;
+    text-transform: uppercase;
+    text-align: center;
+    margin: 0 0 8pt 0;
+}
+
+.pola-podpisu {
+    display: flex;
+    justify-content: space-between;
+    gap: 16pt;
+}
+
+.pole-podpis {
+    flex: 1;
+    border-top: 1px solid #1a1a1a;
+    padding-top: 3pt;
+    font-size: 9pt;
+    color: #444444;
+    text-align: center;
+}
+
+.stopka-dokumentu {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20pt;
+}
+
+.stopka-dokumentu .pieczatka {
+    width: 40%;
+    border-top: 1px solid #1a1a1a;
+    padding-top: 3pt;
+    font-size: 9pt;
+    color: #444444;
+    text-align: center;
+}
+
+.stopka-dokumentu .osoba {
+    width: 25%;
+    border-top: 1px solid #1a1a1a;
+    padding-top: 3pt;
+    font-size: 9pt;
+    text-align: center;
+}
+
+.stopka-strony {
+    position: running(stopkaStrony);
+    font-size: 8pt;
+    color: #666666;
+    text-align: center;
+    border-top: 1px solid #cccccc;
+    padding-top: 4pt;
+}
+
+@page {
+    @bottom-center {
+        content: element(stopkaStrony);
+    }
+}
+
+.warunki-handlowe {
+    margin: 12pt 0;
+    padding: 6pt 8pt;
+    border-left: 3px solid #999999;
+}
+
+.warunki-handlowe h2 {
+    font-size: 10pt;
+    text-transform: uppercase;
+    color: #666666;
+    margin: 0 0 4pt 0;
+}
+
+.warunki-handlowe p {
+    margin: 0;
+    white-space: pre-line;
+}

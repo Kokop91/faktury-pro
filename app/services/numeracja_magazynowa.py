@@ -14,25 +14,28 @@ PREFIKSY_TYPU_DOKUMENTU: dict[TypDokumentuMagazynowego, str] = {
 
 
 def nastepny_numer_dokumentu_magazynowego(
-    db: Session, typ: TypDokumentuMagazynowego, rok: int
+    db: Session, typ: TypDokumentuMagazynowego, rok: int, miesiac: int
 ) -> str:
-    """Zwraca kolejny, ciagly numer dokumentu magazynowego dla danego typu i roku
-    (np. PZ/2026/0001, WZ/2026/0001 - osobna numeracja dla kazdego typu).
+    """Zwraca kolejny, ciagly numer dokumentu magazynowego dla danego typu,
+    miesiaca i roku (np. WZ/13/07/2026 - osobna numeracja dla kazdego typu,
+    reset co miesiac - Faza 29, format realnie uzywany przez uzytkownika).
 
     Blokuje wiersz licznika (SELECT ... FOR UPDATE), zeby rownolegle requesty
-    nie dostaly tego samego numeru - mirror app/services/numeracja.py.
-    """
+    nie dostaly tego samego numeru - mirror app/services/numeracja.py."""
     licznik = db.execute(
         select(LicznikNumeracjiMagazynowej)
         .where(
             LicznikNumeracjiMagazynowej.typ == typ,
+            LicznikNumeracjiMagazynowej.miesiac == miesiac,
             LicznikNumeracjiMagazynowej.rok == rok,
         )
         .with_for_update()
     ).scalar_one_or_none()
 
     if licznik is None:
-        licznik = LicznikNumeracjiMagazynowej(typ=typ, rok=rok, ostatni_numer=0)
+        licznik = LicznikNumeracjiMagazynowej(
+            typ=typ, miesiac=miesiac, rok=rok, ostatni_numer=0
+        )
         db.add(licznik)
         db.flush()
 
@@ -40,4 +43,4 @@ def nastepny_numer_dokumentu_magazynowego(
     db.flush()
 
     prefiks = PREFIKSY_TYPU_DOKUMENTU[typ]
-    return f"{prefiks}/{rok}/{licznik.ostatni_numer:04d}"
+    return f"{prefiks}/{licznik.ostatni_numer}/{miesiac:02d}/{rok}"

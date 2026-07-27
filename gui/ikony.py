@@ -130,9 +130,22 @@ def _rysuj_cykl(rysuj: ImageDraw.ImageDraw, s: Callable[[float], float], w: floa
     rysuj.polygon([(s(4.6), s(14.4)), (s(7.8), s(16.4)), (s(6.4), s(12.4))], fill="white")
 
 
+def _rysuj_zamowienie(rysuj: ImageDraw.ImageDraw, s: Callable[[float], float], w: float) -> None:
+    """Karton z grocikiem skierowanym w dol (Faza 29) - symbolizuje
+    przychodzace zamowienie/dostawe od dostawcy (ZDD), w odroznieniu od
+    ikony "oferty" (dokument wychodzacy do klienta)."""
+    rysuj.rounded_rectangle(
+        [s(4), s(9), s(20), s(21)], radius=s(2), outline="white", width=w
+    )
+    rysuj.line([s(4.5), s(9.5), s(19.5), s(9.5)], fill="white", width=w)
+    rysuj.line([s(12), s(3), s(12), s(11)], fill="white", width=w)
+    rysuj.polygon([(s(8.5), s(7.5)), (s(15.5), s(7.5)), (s(12), s(11.5))], fill="white")
+
+
 _RYSOWNICE: dict[str, Callable[[ImageDraw.ImageDraw, Callable[[float], float], int], None]] = {
     "faktury": _rysuj_dokument,
     "oferty": _rysuj_oferta,
+    "zamowienia": _rysuj_zamowienie,
     "naleznosci": _rysuj_wallet,
     "klienci": _rysuj_osoba,
     "magazyn": _rysuj_magazyn,

@@ -48,7 +48,9 @@ class FormularzFaktury(OknoFormularza):
     # -- ladowanie danych poczatkowych --------------------------------------------------
 
     def _wczytaj_dane_wstepne(self) -> tuple[list[dict], list[dict]]:
-        klienci = api_client.pobierz_klientow(tylko_aktywni=False, limit=200)
+        klienci = api_client.pobierz_klientow(
+            tylko_aktywni=False, limit=200, typ_kontrahenta="klient"
+        )
         faktury = api_client.pobierz_faktury(limit=200)
         return klienci, faktury
 

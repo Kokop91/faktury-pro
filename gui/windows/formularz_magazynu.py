@@ -42,6 +42,16 @@ class FormularzMagazynu(OknoFormularza):
 
         ctk.CTkLabel(
             kontener,
+            text="Kod magazynu (krótki symbol, np. MAG)",
+            font=styl.CZCIONKA_ETYKIETA,
+            text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
+            anchor="w",
+        ).pack(fill="x", pady=(0, styl.ODSTEP_ETYKIETA))
+        self._pole_kod = ctk.CTkEntry(kontener, font=styl.CZCIONKA_TRESC)
+        self._pole_kod.pack(fill="x", pady=(0, styl.ODSTEP_MALY))
+
+        ctk.CTkLabel(
+            kontener,
             text="Lokalizacja",
             font=styl.CZCIONKA_ETYKIETA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
@@ -82,6 +92,9 @@ class FormularzMagazynu(OknoFormularza):
             return None
 
         dane: dict = {"nazwa": nazwa}
+        kod = self._pole_kod.get().strip()
+        if kod:
+            dane["kod"] = kod
         lokalizacja = self._pole_lokalizacja.get().strip()
         if lokalizacja:
             dane["lokalizacja"] = lokalizacja

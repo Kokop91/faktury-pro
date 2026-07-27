@@ -42,16 +42,30 @@ class FormularzOferty(OknoFormularza):
 
     # -- ladowanie danych poczatkowych --------------------------------------------------
 
-    def _wczytaj_dane_wstepne(self) -> list[dict]:
-        return api_client.pobierz_klientow(tylko_aktywni=False, limit=200)
+    def _wczytaj_dane_wstepne(self) -> tuple[list[dict], dict | None]:
+        klienci = api_client.pobierz_klientow(
+            tylko_aktywni=False, limit=200, typ_kontrahenta="klient"
+        )
+        # Faza 29 - domyslny szablon warunkow handlowych podstawiany TYLKO przy
+        # tworzeniu nowej oferty (patrz _zbuduj_formularz) - nie ma sensu przy
+        # edycji istniejacej, gdzie warunki juz sa zapisane na ofercie.
+        firma = None
+        if not self._tryb_edycji:
+            try:
+                firma = api_client.pobierz_firme()
+            except api_client.ApiError:
+                firma = None
+        return klienci, firma
 
     def _blad_wczytania(self, e: api_client.ApiError) -> None:
         komunikat_bledu(self, e.komunikat)
         self.destroy()
 
-    def _po_wczytaniu(self, klienci: list[dict]) -> None:
+    def _po_wczytaniu(self, wynik: tuple[list[dict], dict | None]) -> None:
+        klienci, firma = wynik
         self._klienci = klienci
         self._klienci_wg_id = {k["id"]: k for k in self._klienci}
+        self._domyslne_warunki_handlowe = (firma or {}).get("domyslne_warunki_handlowe")
         self._etykieta_ladowania.destroy()
         self._zbuduj_formularz()
 
@@ -160,10 +174,32 @@ class FormularzOferty(OknoFormularza):
         )
         self._etykieta_kurs_zrodlo.pack(fill="x", pady=(2, 0))
 
+        # Budowa (Faza 29) - opcjonalna nazwa budowy/projektu.
+        self._pole_budowa = self._pole(
+            przewijany, 2, 1, "Budowa (opcjonalnie)",
+            lambda m: ctk.CTkEntry(m, font=styl.CZCIONKA_TRESC),
+        )
+
+        # Warunki handlowe (Faza 29) - dlugi, wieloliniowy tekst, domyslnie
+        # podstawiany z Firma.domyslne_warunki_handlowe dla NOWEJ oferty
+        # (patrz _wczytaj_dane_wstepne), dalej w pelni edytowalny.
+        ramka_warunki = ctk.CTkFrame(przewijany, fg_color="transparent")
+        ramka_warunki.grid(
+            row=3, column=0, columnspan=2, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
+        )
+        ctk.CTkLabel(
+            ramka_warunki, text="Warunki handlowe (opcjonalnie)", font=styl.CZCIONKA_ETYKIETA,
+            text_color=styl.KOLOR_TEKST_DRUGORZEDNY, anchor="w",
+        ).pack(fill="x", pady=(0, styl.ODSTEP_ETYKIETA))
+        self._pole_warunki_handlowe = ctk.CTkTextbox(ramka_warunki, font=styl.CZCIONKA_TRESC, height=80)
+        self._pole_warunki_handlowe.pack(fill="x")
+        if not self._tryb_edycji and self._domyslne_warunki_handlowe:
+            self._pole_warunki_handlowe.insert("1.0", self._domyslne_warunki_handlowe)
+
         # Pozycje
         ramka_pozycji = ctk.CTkFrame(przewijany, fg_color="transparent")
         ramka_pozycji.grid(
-            row=3, column=0, columnspan=2, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
+            row=4, column=0, columnspan=2, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
         )
         ramka_pozycji.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
@@ -190,7 +226,7 @@ class FormularzOferty(OknoFormularza):
             przewijany, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
         )
         podsumowanie.grid(
-            row=4, column=0, columnspan=2, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
+            row=5, column=0, columnspan=2, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
         )
         self._etykieta_netto = self._wiersz_podsumowania(podsumowanie, "Razem netto (podgląd)")
         self._etykieta_vat = self._wiersz_podsumowania(podsumowanie, "Razem VAT (podgląd)")
@@ -358,6 +394,11 @@ class FormularzOferty(OknoFormularza):
         self._kurs_edytowany_recznie = True
         self._ostatnia_waluta_pobranego_kursu = oferta["waluta"].upper()
 
+        if oferta.get("budowa"):
+            self._pole_budowa.insert(0, oferta["budowa"])
+        if oferta.get("warunki_handlowe"):
+            self._pole_warunki_handlowe.insert("1.0", oferta["warunki_handlowe"])
+
         for pozycja in oferta.get("pozycje", []):
             wiersz = WierszPozycji(
                 self._kontener_wierszy,
@@ -426,6 +467,12 @@ class FormularzOferty(OknoFormularza):
         }
         if waluta:
             dane["waluta"] = waluta
+        budowa = self._pole_budowa.get().strip()
+        if budowa:
+            dane["budowa"] = budowa
+        warunki_handlowe = self._pole_warunki_handlowe.get("1.0", "end").strip()
+        if warunki_handlowe:
+            dane["warunki_handlowe"] = warunki_handlowe
         return dane
 
     def _zapisz(self, wyslij: bool) -> None:

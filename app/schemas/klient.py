@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.models.enums import TypKontrahenta
+
 NIP_REGEX = re.compile(r"^\d{10}$")
 KOD_POCZTOWY_REGEX = re.compile(r"^\d{2}-\d{3}$")
 # Cyfry, spacje, myslniki, nawiasy, opcjonalny "+" na poczatku - swiadomie
@@ -128,6 +130,7 @@ class KlientBase(BaseModel):
     telefon: str | None = Field(default=None, max_length=30)
     domyslna_waluta: str = Field(default="PLN", min_length=3, max_length=3)
     domyslny_termin_platnosci_dni: int = Field(default=14, ge=0)
+    typ_kontrahenta: TypKontrahenta = Field(default=TypKontrahenta.KLIENT)
 
     _waliduj_nip = field_validator("nip", mode="before")(waliduj_nip)
     _waliduj_kod_pocztowy = field_validator("kod_pocztowy")(waliduj_kod_pocztowy)
@@ -150,6 +153,7 @@ class KlientUpdate(BaseModel):
     telefon: str | None = Field(default=None, max_length=30)
     domyslna_waluta: str | None = Field(default=None, min_length=3, max_length=3)
     domyslny_termin_platnosci_dni: int | None = Field(default=None, ge=0)
+    typ_kontrahenta: TypKontrahenta | None = None
     aktywny: bool | None = None
 
     _waliduj_nip = field_validator("nip", mode="before")(waliduj_nip)

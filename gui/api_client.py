@@ -131,9 +131,14 @@ def pobierz_fakture(faktura_id: int) -> dict:
 
 
 def pobierz_klientow(
-    tylko_aktywni: bool = True, skip: int = 0, limit: int = 200
+    tylko_aktywni: bool = True,
+    skip: int = 0,
+    limit: int = 200,
+    typ_kontrahenta: str | None = None,
 ) -> list[dict]:
     parametry = {"tylko_aktywni": tylko_aktywni, "skip": skip, "limit": limit}
+    if typ_kontrahenta is not None:
+        parametry["typ_kontrahenta"] = typ_kontrahenta
     return _wykonaj(
         "GET", "/klienci", TIMEOUT_ODCZYT, params=parametry
     ).json()
@@ -242,6 +247,51 @@ def pobierz_pdf_oferty(oferta_id: int) -> bytes:
     return _wykonaj("GET", f"/oferty/{oferta_id}/pdf", TIMEOUT_PDF).content
 
 
+def pobierz_zamowienia_do_dostawcy(
+    skip: int = 0,
+    limit: int = 200,
+    status: str | None = None,
+    dostawca_id: int | None = None,
+) -> list[dict]:
+    parametry: dict = {"skip": skip, "limit": limit}
+    if status is not None:
+        parametry["status"] = status
+    if dostawca_id is not None:
+        parametry["dostawca_id"] = dostawca_id
+    return _wykonaj(
+        "GET", "/zamowienia-do-dostawcy", TIMEOUT_ODCZYT, params=parametry
+    ).json()
+
+
+def pobierz_zamowienie_do_dostawcy(zamowienie_id: int) -> dict:
+    return _wykonaj(
+        "GET", f"/zamowienia-do-dostawcy/{zamowienie_id}", TIMEOUT_ODCZYT
+    ).json()
+
+
+def utworz_zamowienie_do_dostawcy(dane: dict) -> dict:
+    return _wykonaj("POST", "/zamowienia-do-dostawcy", TIMEOUT_ZAPIS, json=dane).json()
+
+
+def aktualizuj_zamowienie_do_dostawcy(zamowienie_id: int, dane: dict) -> dict:
+    return _wykonaj(
+        "PUT", f"/zamowienia-do-dostawcy/{zamowienie_id}", TIMEOUT_ZAPIS, json=dane
+    ).json()
+
+
+def zmien_status_zamowienia_do_dostawcy(zamowienie_id: int, status: str) -> dict:
+    return _wykonaj(
+        "PATCH", f"/zamowienia-do-dostawcy/{zamowienie_id}/status", TIMEOUT_ZAPIS,
+        json={"status": status},
+    ).json()
+
+
+def pobierz_pdf_zamowienia_do_dostawcy(zamowienie_id: int) -> bytes:
+    return _wykonaj(
+        "GET", f"/zamowienia-do-dostawcy/{zamowienie_id}/pdf", TIMEOUT_PDF
+    ).content
+
+
 def pobierz_produkty(
     tylko_aktywne: bool = True, skip: int = 0, limit: int = 200
 ) -> list[dict]:
@@ -299,6 +349,7 @@ def pobierz_dokumenty_magazynowe(
     data_od: str | None = None,
     data_do: str | None = None,
     faktura_powiazana_id: int | None = None,
+    zamowienie_zrodlowe_id: int | None = None,
     skip: int = 0,
     limit: int = 200,
 ) -> list[dict]:
@@ -313,6 +364,8 @@ def pobierz_dokumenty_magazynowe(
         parametry["data_do"] = data_do
     if faktura_powiazana_id is not None:
         parametry["faktura_powiazana_id"] = faktura_powiazana_id
+    if zamowienie_zrodlowe_id is not None:
+        parametry["zamowienie_zrodlowe_id"] = zamowienie_zrodlowe_id
     return _wykonaj(
         "GET", "/dokumenty-magazynowe", TIMEOUT_ODCZYT, params=parametry
     ).json()
@@ -334,6 +387,12 @@ def aktualizuj_dokument_magazynowy(dokument_id: int, dane: dict) -> dict:
     return _wykonaj(
         "PUT", f"/dokumenty-magazynowe/{dokument_id}", TIMEOUT_ZAPIS, json=dane
     ).json()
+
+
+def pobierz_pdf_dokumentu_magazynowego(dokument_id: int) -> bytes:
+    return _wykonaj(
+        "GET", f"/dokumenty-magazynowe/{dokument_id}/pdf", TIMEOUT_PDF
+    ).content
 
 
 def zatwierdz_dokument_magazynowy(dokument_id: int) -> dict:

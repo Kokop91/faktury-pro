@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, Enum, ForeignKey, Numeric, String
+from sqlalchemy import Date, Enum, ForeignKey, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -37,6 +37,13 @@ class Oferta(Base):
         nullable=False,
         default=StatusOferty.ROBOCZA,
     )
+
+    # Faza 29 - nazwa budowy/projektu (drukowana na PDF, jesli wypelniona) i
+    # warunki handlowe (dlugi, wieloliniowy tekst - domyslnie podstawiany z
+    # Firma.domyslne_warunki_handlowe przy tworzeniu nowej oferty, patrz
+    # gui/windows/formularz_oferty.py, dalej w pelni edytowalne per oferta).
+    budowa: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    warunki_handlowe: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     utworzono: Mapped[datetime] = mapped_column(server_default=func.now())
     zaktualizowano: Mapped[datetime] = mapped_column(

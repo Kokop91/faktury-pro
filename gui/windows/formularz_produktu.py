@@ -49,6 +49,16 @@ class FormularzProduktu(OknoFormularza):
 
         ctk.CTkLabel(
             kontener,
+            text="Kod PKWiU/CN (opcjonalnie)",
+            font=styl.CZCIONKA_ETYKIETA,
+            text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
+            anchor="w",
+        ).pack(fill="x", pady=(0, styl.ODSTEP_ETYKIETA))
+        self._pole_kod_pkwiu_cn = ctk.CTkEntry(kontener, font=styl.CZCIONKA_TRESC)
+        self._pole_kod_pkwiu_cn.pack(fill="x", pady=(0, styl.ODSTEP_MALY))
+
+        ctk.CTkLabel(
+            kontener,
             text="Jednostka miary *",
             font=styl.CZCIONKA_ETYKIETA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
@@ -194,9 +204,12 @@ class FormularzProduktu(OknoFormularza):
 
         stawka = _KLUCZE_WG_ETYKIETY_STAWKI.get(self._var_stawka.get(), "23")
 
+        kod_pkwiu_cn = self._pole_kod_pkwiu_cn.get().strip()
+
         self._banner.ukryj()
         return {
             "nazwa": nazwa,
+            "kod_pkwiu_cn": kod_pkwiu_cn or None,
             "jednostka_miary": jednostka,
             "cena_netto_grosze": cena_grosze,
             "koszt_zakupu_grosze": koszt_zakupu_grosze,

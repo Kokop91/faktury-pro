@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Zamówienie do dostawcy {{ zamowienie.numer }}</title>
+<style>
+{% include "warianty/klasyczny.css" %}
+</style>
+</head>
+<body>
+{% include "warianty/stopka.html" %}
+{% from "warianty/naglowek_dokumentu_handlowego.html" import naglowek_handlowy %}
+{{ naglowek_handlowy(
+    "Zamówienie do dostawcy",
+    zamowienie.numer,
+    "Z dnia", zamowienie.data_wystawienia.strftime("%d.%m.%Y"),
+    "Termin realizacji", zamowienie.termin_realizacji.strftime("%d.%m.%Y"),
+    firma, dostawca, "Zamówienie do",
+    zamowienie.waluta, logo_uri
+) }}
+
+<table class="pozycje">
+    <thead>
+        <tr>
+            <th>Lp.</th>
+            <th>Nazwa</th>
+            <th>Ilość</th>
+            <th>J.m.</th>
+            <th>Cena netto</th>
+            <th>VAT</th>
+            <th>Wartość netto</th>
+            <th>Wartość brutto</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for pozycja in zamowienie.pozycje %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ pozycja.nazwa }}</td>
+            <td>{{ pozycja.ilosc }}</td>
+            <td>{{ pozycja.jednostka_miary }}</td>
+            <td>{{ pozycja.cena_netto_grosze | grosze_na_zlote }}</td>
+            <td>{{ pozycja.stawka_vat | etykieta_stawki_vat }}</td>
+            <td>{{ pozycja.wartosc_netto_grosze | grosze_na_zlote }}</td>
+            <td>{{ pozycja.wartosc_brutto_grosze | grosze_na_zlote }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+            <td colspan="6" style="text-align:right; font-weight:bold;">Razem</td>
+            <td style="font-weight:bold;">{{ zamowienie.suma_netto_grosze | grosze_na_zlote }}</td>
+            <td style="font-weight:bold;">{{ zamowienie.suma_brutto_grosze | grosze_na_zlote }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<section class="podsumowanie">
+    <p class="brutto">Razem: {{ zamowienie.suma_brutto_grosze | grosze_na_zlote }} {{ zamowienie.waluta }}</p>
+</section>
+
+{% if zamowienie.miejsce_dostawy %}
+<div class="ramka-magazynu">
+    <p>Dostawa: {{ zamowienie.miejsce_dostawy }}</p>
+</div>
+{% endif %}
+</body>
+</html>

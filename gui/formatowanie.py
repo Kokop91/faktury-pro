@@ -30,6 +30,14 @@ ETYKIETY_STATUSU_OFERTY: dict[str, str] = {
     "wygasla": "Wygasła",
 }
 
+# Faza 29 - ZDD (Zamowienie do dostawcy), mirror ETYKIETY_STATUSU_OFERTY.
+ETYKIETY_STATUSU_ZDD: dict[str, str] = {
+    "robocze": "Robocze",
+    "wyslane": "Wysłane",
+    "zrealizowane": "Zrealizowane",
+    "anulowane": "Anulowane",
+}
+
 ETYKIETY_STATUSU_DOKUMENTU_KOSZTOWEGO: dict[str, str] = {
     "nowa": "Nowa",
     "zaakceptowana": "Zaakceptowana",
@@ -177,6 +185,14 @@ def formatuj_status_oferty(status: str) -> str:
 
 def kolor_statusu_oferty(status: str) -> tuple[str, str]:
     return styl.KOLORY_STATUSU_OFERTY.get(status, styl.KOLOR_TEKST_GLOWNY)
+
+
+def formatuj_status_zdd(status: str) -> str:
+    return ETYKIETY_STATUSU_ZDD.get(status, status)
+
+
+def kolor_statusu_zdd(status: str) -> tuple[str, str]:
+    return styl.KOLORY_STATUSU_ZDD.get(status, styl.KOLOR_TEKST_GLOWNY)
 
 
 def formatuj_status_dokumentu_kosztowego(status: str) -> str:

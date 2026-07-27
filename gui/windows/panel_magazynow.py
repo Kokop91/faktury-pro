@@ -8,6 +8,7 @@ from gui.windows.tabela import Tabela
 
 KOLUMNY = [
     ("nazwa", "Nazwa", 3),
+    ("kod", "Kod", 1),
     ("lokalizacja", "Lokalizacja", 4),
 ]
 

@@ -43,6 +43,19 @@ class StatusOferty(str, enum.Enum):
     WYGASLA = "wygasla"
 
 
+class StatusZamowieniaDoDostawcy(str, enum.Enum):
+    """Status ZDD (Faza 29) - niezalezny od StatusDokumentuMagazynowego, ZDD
+    NIE jest dokumentem magazynowym samo w sobie (nie zmienia stanu) -
+    dopiero wygenerowane z niego PZ (patrz
+    app/services/zamowienia_do_dostawcy.py, wzorzec GUI-review jak przy WZ z
+    faktury z Fazy 19) faktycznie przyjmuje towar na stan."""
+
+    ROBOCZE = "robocze"
+    WYSLANE = "wyslane"
+    ZREALIZOWANE = "zrealizowane"
+    ANULOWANE = "anulowane"
+
+
 class StatusDokumentuKosztowego(str, enum.Enum):
     """Stan przegladu dokumentu kosztowego (Faza 12C) pobranego z KSeF - CZYSTO
     rejestrowy/informacyjny, bez integracji ksiegowej (to potencjalny temat
@@ -130,6 +143,20 @@ class TypPrzypomnienia(str, enum.Enum):
     PRZED_TERMINEM = "przed_terminem"
     W_DNIU_TERMINU = "w_dniu_terminu"
     PO_TERMINIE = "po_terminie"
+
+
+class TypKontrahenta(str, enum.Enum):
+    """Rola kontrahenta w kartotece Klient (Faza 29) - appka celowo NIE ma
+    osobnej kartoteki Dostawca (decyzja podjeta z uzytkownikiem): ten sam
+    rekord Klient moze byc odbiorca faktur/ofert (KLIENT), dostawca
+    zamowien ZDD/PZ (DOSTAWCA), albo obiema rolami naraz (OBA) - typowe w
+    branzy zbrojen budowlanych, gdzie firmy handluja wzajemnie miedzy soba.
+    Filtrowanie kontekstowe (np. dropdown wyboru na fakturze pokazuje tylko
+    KLIENT/OBA, na ZDD tylko DOSTAWCA/OBA) - patrz app/services/klienci.py."""
+
+    KLIENT = "klient"
+    DOSTAWCA = "dostawca"
+    OBA = "oba"
 
 
 class TypPodatnika(str, enum.Enum):

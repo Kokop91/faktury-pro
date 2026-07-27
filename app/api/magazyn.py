@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -13,6 +13,7 @@ from app.schemas.magazyn import (
     UtworzenieDokumentuMagazynowegoOut,
 )
 from app.services import magazyn_service
+from app.services import pdf as pdf_service
 
 router = APIRouter(tags=["magazyn"])
 
@@ -40,10 +41,12 @@ def lista_dokumentow_magazynowych(
     data_od: date | None = Query(default=None),
     data_do: date | None = Query(default=None),
     faktura_powiazana_id: int | None = Query(default=None),
+    zamowienie_zrodlowe_id: int | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
     return magazyn_service.lista_dokumentow_magazynowych(
-        db, skip, limit, typ, magazyn_id, data_od, data_do, faktura_powiazana_id
+        db, skip, limit, typ, magazyn_id, data_od, data_do,
+        faktura_powiazana_id, zamowienie_zrodlowe_id,
     )
 
 
@@ -75,6 +78,19 @@ def aktualizuj_dokument_magazynowy(
 )
 def zatwierdz_dokument_magazynowy(dokument_id: int, db: Session = Depends(get_db)):
     return magazyn_service.zatwierdz_dokument_magazynowy(db, dokument_id)
+
+
+@router.get("/dokumenty-magazynowe/{dokument_id}/pdf")
+def pobierz_pdf_dokumentu_magazynowego(dokument_id: int, db: Session = Depends(get_db)):
+    pdf_bytes, numer = pdf_service.generuj_pdf_dokumentu_magazynowego(db, dokument_id)
+    nazwa_pliku = numer.replace("/", "_")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="dokument_{nazwa_pliku}.pdf"'
+        },
+    )
 
 
 @router.get("/stany-magazynowe", response_model=list[StanMagazynowyOut])

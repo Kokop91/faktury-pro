@@ -50,6 +50,8 @@ POLA_FIRMY = [
     ("bank_nazwa", "Nazwa banku", False),
     ("bank_numer_konta", "Numer konta bankowego", False),
     ("bank_numer_konta_vat", "Numer rachunku VAT (do MPP)", False),
+    ("przygotowal", "Przygotował(a) (osoba wystawiająca dokumenty)", False),
+    ("strona_www", "Strona www", False),
 ]
 
 # Podpowiedzi formatu (Faza 27) - patrz gui/windows/formularz_klienta.py, ten
@@ -251,6 +253,16 @@ class WidokUstawien(ctk.CTkFrame):
             button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x", pady=(0, styl.ODSTEP_MALY))
 
+        # -- domyslne warunki handlowe (Faza 29) - podstawiane automatycznie
+        # przy tworzeniu nowej oferty (gui/windows/formularz_oferty.py), zeby
+        # nie trzeba bylo przepisywac tych samych warunkow za kazdym razem;
+        # dalej w pelni edytowalne per oferta. ----------------------------
+        self._etykieta_pola(wewnatrz, "Domyślne warunki handlowe na ofertach")
+        self._pole_domyslne_warunki_handlowe = ctk.CTkTextbox(
+            wewnatrz, font=styl.CZCIONKA_TRESC, height=80,
+        )
+        self._pole_domyslne_warunki_handlowe.pack(fill="x", pady=(0, styl.ODSTEP_MALY))
+
         # -- sprzedaz ponizej stanu magazynowego (Faza 8) - konfigurowalne wg
         # PLAN_PROJEKTU.md 3.5, ale do teraz appka zawsze dzialala w trybie
         # domyslnym OSTRZEGAJ bez mozliwosci zmiany - to pole na to naprawia. ---
@@ -419,6 +431,11 @@ class WidokUstawien(ctk.CTkFrame):
                 self._etykieta_logo.configure(
                     text=Path(firma["logo_path"]).name, text_color=styl.KOLOR_TEKST_GLOWNY
                 )
+            if firma.get("domyslne_warunki_handlowe"):
+                self._pole_domyslne_warunki_handlowe.delete("1.0", "end")
+                self._pole_domyslne_warunki_handlowe.insert(
+                    "1.0", firma["domyslne_warunki_handlowe"]
+                )
             if firma.get("imie_pierwsze"):
                 self._pole_imie.delete(0, "end")
                 self._pole_imie.insert(0, firma["imie_pierwsze"])
@@ -509,10 +526,14 @@ class WidokUstawien(ctk.CTkFrame):
         for klucz in (
             "ulica", "kod_pocztowy", "miejscowosc", "kraj", "email", "telefon",
             "bank_nazwa", "bank_numer_konta", "bank_numer_konta_vat",
+            "przygotowal", "strona_www",
         ):
             wartosc = self._pola_firmy[klucz].get().strip()
             if wartosc:
                 dane[klucz] = wartosc
+        warunki_handlowe = self._pole_domyslne_warunki_handlowe.get("1.0", "end").strip()
+        if warunki_handlowe:
+            dane["domyslne_warunki_handlowe"] = warunki_handlowe
         if jest_jdg:
             dane["imie_pierwsze"] = imie
             dane["nazwisko"] = nazwisko

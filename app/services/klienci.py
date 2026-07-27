@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Firma, Klient
+from app.models.enums import TypKontrahenta
 from app.schemas.klient import (
     KlientCreate,
     KlientImportWiersz,
@@ -48,11 +49,23 @@ def pobierz_klienta(db: Session, klient_id: int) -> Klient:
 
 
 def lista_klientow(
-    db: Session, skip: int, limit: int, tylko_aktywni: bool
+    db: Session,
+    skip: int,
+    limit: int,
+    tylko_aktywni: bool,
+    typ_kontrahenta: TypKontrahenta | None = None,
 ) -> list[Klient]:
     zapytanie = select(Klient)
     if tylko_aktywni:
         zapytanie = zapytanie.where(Klient.aktywny.is_(True))
+    if typ_kontrahenta is not None:
+        # OBA jest kontrahentem obu rol naraz - musi pojawic sie zarowno w
+        # kontekscie "klient" (dropdown na fakturze/ofercie), jak i "dostawca"
+        # (dropdown na ZDD), wiec dopasowanie jest zawsze parą, nie pojedynczą
+        # wartoscia (patrz app/models/enums.py:TypKontrahenta).
+        zapytanie = zapytanie.where(
+            Klient.typ_kontrahenta.in_([typ_kontrahenta, TypKontrahenta.OBA])
+        )
     zapytanie = zapytanie.order_by(Klient.id).offset(skip).limit(limit)
     return list(db.execute(zapytanie).scalars().all())
 

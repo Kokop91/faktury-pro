@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.models import (
     DokumentMagazynowy,
     Firma,
+    Klient,
     Magazyn,
     PozycjaDokumentuMagazynowego,
     Produkt,
@@ -420,9 +421,15 @@ def utworz_dokument_magazynowy(
             )
         produkty_wg_id[pozycja_in.produkt_id] = produkt
 
+    if dane.kontrahent_id is not None and db.get(Klient, dane.kontrahent_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Nie znaleziono kontrahenta o id {dane.kontrahent_id}.",
+        )
+
     firma = _pobierz_jedyna_firme(db)
     numer = nastepny_numer_dokumentu_magazynowego(
-        db, dane.typ, dane.data_dokumentu.year
+        db, dane.typ, dane.data_dokumentu.year, dane.data_dokumentu.month
     )
 
     dokument = DokumentMagazynowy(
@@ -434,6 +441,10 @@ def utworz_dokument_magazynowy(
         magazyn_docelowy_id=dane.magazyn_docelowy_id,
         faktura_powiazana_id=dane.faktura_powiazana_id,
         numer_faktury_tekst=dane.numer_faktury_tekst,
+        kontrahent_id=dane.kontrahent_id,
+        budowa=dane.budowa,
+        uwagi=dane.uwagi,
+        zamowienie_zrodlowe_id=dane.zamowienie_zrodlowe_id,
     )
     db.add(dokument)
     db.flush()
@@ -515,6 +526,17 @@ def aktualizuj_dokument_magazynowy(
 
     if dane.data_dokumentu is not None:
         dokument.data_dokumentu = dane.data_dokumentu
+    if dane.kontrahent_id is not None:
+        if db.get(Klient, dane.kontrahent_id) is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Nie znaleziono kontrahenta o id {dane.kontrahent_id}.",
+            )
+        dokument.kontrahent_id = dane.kontrahent_id
+    if dane.budowa is not None:
+        dokument.budowa = dane.budowa
+    if dane.uwagi is not None:
+        dokument.uwagi = dane.uwagi
 
     ostrzezenia: list[str] = []
     if dane.pozycje is not None:
@@ -610,6 +632,7 @@ def lista_dokumentow_magazynowych(
     data_od: date | None,
     data_do: date | None,
     faktura_powiazana_id: int | None = None,
+    zamowienie_zrodlowe_id: int | None = None,
 ) -> list[DokumentMagazynowy]:
     zapytanie = select(DokumentMagazynowy).options(
         selectinload(DokumentMagazynowy.pozycje)
@@ -630,6 +653,10 @@ def lista_dokumentow_magazynowych(
     if faktura_powiazana_id is not None:
         zapytanie = zapytanie.where(
             DokumentMagazynowy.faktura_powiazana_id == faktura_powiazana_id
+        )
+    if zamowienie_zrodlowe_id is not None:
+        zapytanie = zapytanie.where(
+            DokumentMagazynowy.zamowienie_zrodlowe_id == zamowienie_zrodlowe_id
         )
 
     zapytanie = (

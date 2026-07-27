@@ -22,6 +22,7 @@ from app.api import (
     przypomnienia,
     raporty,
     rentownosc,
+    zamowienia_do_dostawcy,
 )
 from app.database import get_db
 
@@ -46,6 +47,7 @@ app.include_router(rentownosc.router)
 app.include_router(email.router)
 app.include_router(przypomnienia.router)
 app.include_router(aktualizacje.router)
+app.include_router(zamowienia_do_dostawcy.router)
 
 
 @app.get("/health")

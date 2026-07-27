@@ -1,0 +1,45 @@
+{# Faza 29 - naglowek wspolny dla ZDD (zamowienie_do_dostawcy.html) i Oferty
+   (oferta.html): tytul/numer/daty po prawej, pod spodem miejscowosc +
+   przygotowal + pelne dane firmy (w tym konto bankowe) po prawej, kontrahent
+   po lewej, linia waluty. Parametryzowane makro, bo oba dokumenty maja
+   niemal identyczny uklad tego bloku - rozne sa tylko etykiety/pola pod
+   tabela pozycji (patrz same szablony). #}
+{% macro naglowek_handlowy(tytul, numer, etykieta_data1, wartosc_data1, etykieta_data2, wartosc_data2, firma, kontrahent, etykieta_kontrahenta, waluta, logo_uri) %}
+<header class="naglowek-prawy">
+    {% if logo_uri %}<img class="logo" src="{{ logo_uri }}" alt="logo">{% endif %}
+    <div class="tytul">
+        <h1>{{ tytul }} nr {{ numer }}</h1>
+        <p>{{ etykieta_data1 }}: {{ wartosc_data1 }}</p>
+        <p>{{ etykieta_data2 }}: {{ wartosc_data2 }}</p>
+    </div>
+</header>
+
+<section class="strony">
+    <div>
+        <h2>{{ etykieta_kontrahenta }}</h2>
+        <p>{{ kontrahent.nazwa }}</p>
+        {% if kontrahent.nip %}<p>NIP: {{ kontrahent.nip }}</p>{% endif %}
+        {% if kontrahent.ulica %}<p>{{ kontrahent.ulica }}</p>{% endif %}
+        {% if kontrahent.kod_pocztowy or kontrahent.miejscowosc %}
+            <p>{{ kontrahent.kod_pocztowy }} {{ kontrahent.miejscowosc }}</p>
+        {% endif %}
+        {% if kontrahent.telefon %}<p>{{ kontrahent.telefon }}</p>{% endif %}
+        {% if kontrahent.email %}<p>{{ kontrahent.email }}</p>{% endif %}
+    </div>
+    <div class="blok-wystawcy">
+        <p>Miejscowość: {{ firma.miejscowosc or "—" }}</p>
+        {% if firma.przygotowal %}<p>Przygotował(a): {{ firma.przygotowal }}</p>{% endif %}
+        <p>{{ firma.nazwa }}</p>
+        {% if firma.nip %}<p>NIP: {{ firma.nip }}</p>{% endif %}
+        {% if firma.ulica %}<p>{{ firma.ulica }}</p>{% endif %}
+        {% if firma.kod_pocztowy or firma.miejscowosc %}
+            <p>{{ firma.kod_pocztowy }} {{ firma.miejscowosc }}</p>
+        {% endif %}
+        {% if firma.bank_numer_konta %}
+            <p>Konto: {{ firma.bank_numer_konta }}{% if firma.bank_nazwa %} ({{ firma.bank_nazwa }}){% endif %} [{{ waluta }}]</p>
+        {% endif %}
+    </div>
+</section>
+
+<p>Waluta: {{ waluta }}</p>
+{% endmacro %}

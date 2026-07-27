@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>{{ tytul_dokumentu }} {{ dokument.numer }}</title>
+<style>
+{% include "warianty/klasyczny.css" %}
+</style>
+</head>
+<body>
+{% include "warianty/stopka.html" %}
+
+<header class="naglowek">
+    {% if logo_uri %}<img class="logo" src="{{ logo_uri }}" alt="logo">{% endif %}
+    <div class="tytul">
+        <h1>{{ tytul_dokumentu }}</h1>
+        <p class="numer">nr {{ dokument.numer }}</p>
+        <p>Miejscowość: {{ firma.miejscowosc or "—" }}</p>
+        <p>Data wystawienia: {{ dokument.data_dokumentu.strftime("%d.%m.%Y") }}</p>
+    </div>
+</header>
+
+{% if pokaz_strony %}
+<section class="strony">
+    <div>
+        <h2>{{ strona_lewa_etykieta }}</h2>
+        <p>{{ strona_lewa.nazwa }}</p>
+        {% if strona_lewa.nip %}<p>NIP: {{ strona_lewa.nip }}</p>{% endif %}
+        {% if strona_lewa.ulica %}<p>{{ strona_lewa.ulica }}</p>{% endif %}
+        {% if strona_lewa.kod_pocztowy or strona_lewa.miejscowosc %}
+            <p>{{ strona_lewa.kod_pocztowy }} {{ strona_lewa.miejscowosc }}</p>
+        {% endif %}
+        {% if strona_lewa.telefon %}<p>{{ strona_lewa.telefon }}</p>{% endif %}
+        {% if strona_lewa.email %}<p>{{ strona_lewa.email }}</p>{% endif %}
+    </div>
+    <div>
+        <h2>{{ strona_prawa_etykieta }}</h2>
+        <p>{{ strona_prawa.nazwa }}</p>
+        {% if strona_prawa.nip %}<p>NIP: {{ strona_prawa.nip }}</p>{% endif %}
+        {% if strona_prawa.ulica %}<p>{{ strona_prawa.ulica }}</p>{% endif %}
+        {% if strona_prawa.kod_pocztowy or strona_prawa.miejscowosc %}
+            <p>{{ strona_prawa.kod_pocztowy }} {{ strona_prawa.miejscowosc }}</p>
+        {% endif %}
+        {% if strona_prawa.telefon %}<p>{{ strona_prawa.telefon }}</p>{% endif %}
+        {% if strona_prawa.email %}<p>{{ strona_prawa.email }}</p>{% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% for wpis in magazyny_pokazywane %}
+<div class="ramka-magazynu">
+    <p>{{ wpis.etykieta }}: {% if wpis.magazyn.kod %}{{ wpis.magazyn.kod }} — {% endif %}{{ wpis.magazyn.nazwa }}</p>
+</div>
+{% endfor %}
+
+<table class="pozycje">
+    <thead>
+        <tr>
+            <th>Lp.</th>
+            <th>Nazwa towaru lub usługi</th>
+            <th>J.m.</th>
+            <th>Ilość</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for pozycja in dokument.pozycje %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ pozycja.produkt.nazwa_z_kodem }}</td>
+            <td>{{ pozycja.produkt.jednostka_miary }}</td>
+            <td>{{ pozycja.ilosc }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+            <td colspan="3" style="text-align:right; font-weight:bold;">RAZEM pozycji</td>
+            <td style="font-weight:bold;">{{ dokument.pozycje | length }}</td>
+        </tr>
+    </tbody>
+</table>
+
+{% if dokument.typ.value == "wz" and dokument.budowa %}
+<div class="ramka-magazynu">
+    <p>Budowa: {{ dokument.budowa }}</p>
+</div>
+{% endif %}
+
+{% if dokument.uwagi %}
+<div class="uwagi">
+    <h2>Uwagi</h2>
+    <p>{{ dokument.uwagi }}</p>
+</div>
+{% endif %}
+
+{% if pokaz_potwierdzenie_odbioru %}
+<section class="potwierdzenie-odbioru">
+    <h2>Odebrałem towar pod względem ilościowym oraz asortymentowym</h2>
+    <div class="pola-podpisu">
+        <div class="pole-podpis">Imię Nazwisko</div>
+        <div class="pole-podpis">Nr dow. osobistego</div>
+        <div class="pole-podpis">Nr rejestracyjny pojazdu</div>
+        <div class="pole-podpis">Podpis</div>
+    </div>
+</section>
+{% endif %}
+
+<div class="stopka-dokumentu">
+    <div class="pieczatka">Pieczątka</div>
+    <div class="osoba">Wystawił(a){% if firma.przygotowal %}<br>{{ firma.przygotowal }}{% endif %}</div>
+    <div class="osoba">Odebrał(a)</div>
+</div>
+</body>
+</html>

@@ -17,6 +17,7 @@ from gui.windows.widok_naleznosci import WidokNaleznosci
 from gui.windows.widok_ofert import WidokOfert
 from gui.windows.widok_rentownosci import WidokRentownosci
 from gui.windows.widok_ustawien import WidokUstawien
+from gui.windows.widok_zamowien_do_dostawcy import WidokZamowienDoDostawcy
 
 _KLUCZ_GEOMETRII = "geometria_okna_glownego"
 _WZORZEC_GEOMETRII = re.compile(r"^\d+x\d+\+-?\d+\+-?\d+$")
@@ -267,6 +268,8 @@ class GlowneOkno(ctk.CTk):
             return WidokFakturCyklicznych(self._kontener)
         if klucz == "oferty":
             return WidokOfert(self._kontener)
+        if klucz == "zamowienia":
+            return WidokZamowienDoDostawcy(self._kontener)
         if klucz == "naleznosci":
             return WidokNaleznosci(self._kontener)
         if klucz == "koszty":
@@ -312,6 +315,7 @@ class _PasekBoczny(ctk.CTkFrame):
         ("faktury", "Faktury"),
         ("cykliczne", "Faktury cykliczne"),
         ("oferty", "Oferty"),
+        ("zamowienia", "Zamówienia"),
         ("naleznosci", "Należności"),
         ("koszty", "Dokumenty kosztowe"),
         ("rentownosc", "Rentowność"),
