@@ -1,5 +1,5 @@
 {
-  "wersja": "1.1.4",
-  "url_instalatora": "https://github.com/Kokop91/faktury-pro/releases/download/v1.1.4/FakturyPro-Setup-1.1.4.exe",
-  "zmiany": "- Naprawiono nieodświeżające się zakładki \"Produkty\" i \"Stany magazynowe\" po zapisaniu dokumentu magazynowego (PZ/WZ/PW/RW/MM) albo zamknięciu spisu z natury\n- Pole \"Numer powiązanej faktury\" przy WZ nie blokuje już zapisu, gdy numer nie zostanie odnaleziony w systemie — zapisuje się jako zwykły tekst z łagodnym ostrzeżeniem\n- Ujednolicony, spójny wygląd okien dialogowych i komunikatów w całej aplikacji (m.in. poprawiona ikonka w tytule okna kopii zapasowej)"
+  "wersja": "1.2.0",
+  "url_instalatora": "https://github.com/Kokop91/faktury-pro/releases/download/v1.2.0/FakturyPro-Setup-1.2.0.exe",
+  "zmiany": "- Nowy dokument: Zamówienie do dostawcy (ZDD) — z numeracją, statusami i możliwością wygenerowania PZ jednym kliknięciem\n- Kartoteka klientów rozszerzona o rolę kontrahenta (klient / dostawca / oba)\n- PDF dla wszystkich dokumentów magazynowych (PZ/WZ/PW/RW/MM), dotąd dostępny tylko dla faktur i ofert\n- Nowy wygląd PDF ofert (osoba przygotowująca, numer konta, pole \"Budowa\", warunki handlowe)\n- Nowe pola: kod magazynu, kod PKWiU/CN produktu, budowa i uwagi na dokumentach magazynowych\n- Numeracja dokumentów magazynowych i ofert w formacie TYP/NUMER/MIESIĄC/ROK z resetem miesięcznym"
 }
