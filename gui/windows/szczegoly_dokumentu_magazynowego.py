@@ -5,6 +5,7 @@ from typing import Callable
 import customtkinter as ctk
 
 from gui import api_client, formatowanie, styl
+from gui.drukowanie import drukuj_pdf
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import (
     komunikat_bledu,
@@ -21,6 +22,13 @@ KOLUMNY_POZYCJI = [
     ("ilosc", "Ilość", 1),
     ("cena_zakupu", "Cena zakupu netto", 2),
     ("notatka", "Notatka", 3),
+]
+
+KOLUMNY_HISTORII = [
+    ("utworzono", "Data", 2),
+    ("rodzaj_zdarzenia", "Zdarzenie", 2),
+    ("opis", "Opis", 5),
+    ("wykonawca", "Wykonał", 2),
 ]
 
 
@@ -43,6 +51,7 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
         self._dokument_id = dokument_id
         self._on_zmieniono = on_zmieniono
         self._dokument: dict | None = None
+        self._historia_zmian: list[dict] = []
 
         self._etykieta_ladowania = ctk.CTkLabel(
             self,
@@ -67,10 +76,17 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
             if dokument.get("kontrahent_id"):
                 kontrahent = api_client.pobierz_klienta(dokument["kontrahent_id"])
                 kontrahent_nazwa = kontrahent["nazwa"]
-            return dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa
+            try:
+                historia_zmian = api_client.pobierz_historie_zmian(
+                    "dokument_magazynowy", dokument_id
+                )
+            except api_client.ApiError:
+                historia_zmian = []
+            return dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa, historia_zmian
 
         def sukces(wynik) -> None:
-            dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa = wynik
+            dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa, historia_zmian = wynik
+            self._historia_zmian = historia_zmian
             if odswiezenie:
                 for dziecko in self.winfo_children():
                     dziecko.destroy()
@@ -190,6 +206,19 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
         )
         self._przycisk_pdf.pack(side="left", padx=(0, styl.ODSTEP_MALY))
 
+        self._przycisk_drukuj = ctk.CTkButton(
+            pasek_akcji,
+            text="Drukuj",
+            font=styl.CZCIONKA_TRESC,
+            fg_color="transparent",
+            border_width=1,
+            border_color=styl.KOLOR_OBRAMOWANIE,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+            hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
+            command=self._drukuj,
+        )
+        self._przycisk_drukuj.pack(side="left", padx=(0, styl.ODSTEP_MALY))
+
         if dokument["status"] == "roboczy":
             ctk.CTkButton(
                 pasek_akcji,
@@ -246,6 +275,26 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
         }
         tabela.ustaw_dane(dokument["pozycje"], formatery=formatery)
 
+        ctk.CTkLabel(
+            self,
+            text="Historia zmian",
+            font=styl.NAGLOWEK_2,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+        ).grid(row=3, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
+
+        tabela_historii = Tabela(self, kolumny=KOLUMNY_HISTORII, height=150)
+        tabela_historii.grid(
+            row=4, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
+        )
+        formatery_historii = {
+            "utworzono": lambda w: formatowanie.formatuj_data_czas(w["utworzono"]),
+            "rodzaj_zdarzenia": lambda w: formatowanie.formatuj_rodzaj_zdarzenia_historii(
+                w["rodzaj_zdarzenia"]
+            ),
+            "wykonawca": lambda w: w.get("wykonawca") or "—",
+        }
+        tabela_historii.ustaw_dane(self._historia_zmian, formatery=formatery_historii)
+
     # -- akcje (Faza 27) --------------------------------------------------
 
     def _pobierz_pdf(self) -> None:
@@ -283,6 +332,23 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
 
         def blad(e: api_client.ApiError) -> None:
             ustaw_tekst_ladowania(self._przycisk_pdf, False, "Pobierz PDF")
+            komunikat_bledu(self, e.komunikat)
+
+        uruchom_w_tle(self, zadanie, sukces, blad)
+
+    def _drukuj(self) -> None:
+        ustaw_tekst_ladowania(self._przycisk_drukuj, True, "Drukuj", "Przygotowywanie wydruku...")
+
+        def zadanie():
+            tresc = api_client.pobierz_pdf_dokumentu_magazynowego(self._dokument_id)
+            drukuj_pdf(tresc)
+
+        def sukces(_wynik) -> None:
+            ustaw_tekst_ladowania(self._przycisk_drukuj, False, "Drukuj")
+            pokaz_toast(self, "Dokument wysłany do druku.", typ="sukces")
+
+        def blad(e: api_client.ApiError) -> None:
+            ustaw_tekst_ladowania(self._przycisk_drukuj, False, "Drukuj")
             komunikat_bledu(self, e.komunikat)
 
         uruchom_w_tle(self, zadanie, sukces, blad)

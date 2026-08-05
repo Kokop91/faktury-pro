@@ -16,6 +16,7 @@ from app.models.enums import (
 )
 from app.models.faktura import Faktura
 from app.models.firma import Firma
+from app.models.historia_zmian import HistoriaZmian
 from app.models.inwentaryzacja import Inwentaryzacja
 from app.models.klient import Klient
 from app.models.koszt_reczny import KosztReczny
@@ -79,4 +80,5 @@ __all__ = [
     "KosztReczny",
     "ZamowienieDoDostawcy",
     "PozycjaZamowieniaDoDostawcy",
+    "HistoriaZmian",
 ]

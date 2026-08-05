@@ -10,6 +10,7 @@ from app.api import (
     faktury,
     faktury_cykliczne,
     firma,
+    historia_zmian,
     integracje,
     inwentaryzacje,
     klienci,
@@ -48,6 +49,7 @@ app.include_router(email.router)
 app.include_router(przypomnienia.router)
 app.include_router(aktualizacje.router)
 app.include_router(zamowienia_do_dostawcy.router)
+app.include_router(historia_zmian.router)
 
 
 @app.get("/health")

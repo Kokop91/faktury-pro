@@ -14,6 +14,14 @@ from gui.widgets_pomocnicze import (
     ustaw_tekst_ladowania,
 )
 from gui.windows.baza_formularza import OknoFormularza
+from gui.windows.tabela import Tabela
+
+KOLUMNY_HISTORII = [
+    ("utworzono", "Data", 2),
+    ("rodzaj_zdarzenia", "Zdarzenie", 2),
+    ("opis", "Opis", 5),
+    ("wykonawca", "Wykonał", 2),
+]
 
 
 class _WierszLiczenia(ctk.CTkFrame):
@@ -102,6 +110,7 @@ class SzczegolyInwentaryzacji(OknoFormularza):
         self._inwentaryzacja_id = inwentaryzacja_id
         self._on_zmiana = on_zmiana or (lambda: None)
         self._wiersze: list[_WierszLiczenia] = []
+        self._historia_zmian: list[dict] = []
 
         self._etykieta_ladowania = ctk.CTkLabel(
             self,
@@ -119,11 +128,18 @@ class SzczegolyInwentaryzacji(OknoFormularza):
                 self._inwentaryzacja_id
             )
             magazyny = api_client.pobierz_magazyny(tylko_aktywne=False, limit=200)
-            return inwentaryzacja, magazyny
+            try:
+                historia_zmian = api_client.pobierz_historie_zmian(
+                    "inwentaryzacja", self._inwentaryzacja_id
+                )
+            except api_client.ApiError:
+                historia_zmian = []
+            return inwentaryzacja, magazyny, historia_zmian
 
         def sukces(wynik) -> None:
-            inwentaryzacja, magazyny = wynik
+            inwentaryzacja, magazyny, historia_zmian = wynik
             magazyny_wg_id = {m["id"]: m["nazwa"] for m in magazyny}
+            self._historia_zmian = historia_zmian
             self._etykieta_ladowania.destroy()
             self._zbuduj_widok(inwentaryzacja, magazyny_wg_id)
 
@@ -265,6 +281,26 @@ class SzczegolyInwentaryzacji(OknoFormularza):
             )
             self._przycisk_zamknij.pack(side="left")
             self.ustaw_akcje_zapisu(self._zapisz_postep, self._przycisk_zapisz)
+
+        ctk.CTkLabel(
+            self,
+            text="Historia zmian",
+            font=styl.NAGLOWEK_2,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+        ).grid(row=5, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
+
+        tabela_historii = Tabela(self, kolumny=KOLUMNY_HISTORII, height=150)
+        tabela_historii.grid(
+            row=6, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
+        )
+        formatery_historii = {
+            "utworzono": lambda w: formatowanie.formatuj_data_czas(w["utworzono"]),
+            "rodzaj_zdarzenia": lambda w: formatowanie.formatuj_rodzaj_zdarzenia_historii(
+                w["rodzaj_zdarzenia"]
+            ),
+            "wykonawca": lambda w: w.get("wykonawca") or "—",
+        }
+        tabela_historii.ustaw_dane(self._historia_zmian, formatery=formatery_historii)
 
         self.zapamietaj_stan_poczatkowy()
 

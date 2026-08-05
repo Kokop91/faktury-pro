@@ -16,8 +16,10 @@ from app.models import (
     StanMagazynowy,
 )
 from app.models.enums import (
+    RodzajZdarzeniaHistorii,
     StatusDokumentuMagazynowego,
     TrybBlokadyStanu,
+    TypDokumentuHistorii,
     TypDokumentuMagazynowego,
 )
 from app.schemas.magazyn import (
@@ -30,6 +32,7 @@ from app.schemas.magazyn import (
     RuchMagazynowyOut,
     StanMagazynowyOut,
 )
+from app.services import historia_zmian_service
 from app.services.numeracja_magazynowa import nastepny_numer_dokumentu_magazynowego
 
 
@@ -448,6 +451,13 @@ def utworz_dokument_magazynowy(
     )
     db.add(dokument)
     db.flush()
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.DOKUMENT_MAGAZYNOWY,
+        dokument.id,
+        RodzajZdarzeniaHistorii.UTWORZENIE,
+        f"Utworzono dokument magazynowy {numer} (typ {dane.typ.value.upper()}).",
+    )
 
     ostrzezenia: list[str] = []
     for pozycja_in in dane.pozycje:
@@ -539,6 +549,7 @@ def aktualizuj_dokument_magazynowy(
         dokument.uwagi = dane.uwagi
 
     ostrzezenia: list[str] = []
+    opis_edycji = f"Zaktualizowano dane dokumentu {dokument.numer}."
     if dane.pozycje is not None:
         firma = _pobierz_jedyna_firme(db)
 
@@ -561,6 +572,44 @@ def aktualizuj_dokument_magazynowy(
                     ),
                 )
             produkty_wg_id[pozycja_in.produkt_id] = produkt
+
+        # Migawka "stara -> nowa ilosc" per produkt na potrzeby wpisu historii
+        # (Faza 30) - musi byc zebrana PRZED wyczyszczeniem dokument.pozycje
+        # nizej, bo po .clear() stare pozycje juz nie sa dostepne.
+        stary_wg_produktu: dict[int, Decimal] = {}
+        nazwa_wg_produktu: dict[int, str] = {}
+        jednostka_wg_produktu: dict[int, str] = {}
+        for stara in dokument.pozycje:
+            stary_wg_produktu[stara.produkt_id] = (
+                stary_wg_produktu.get(stara.produkt_id, Decimal("0")) + stara.ilosc
+            )
+            nazwa_wg_produktu[stara.produkt_id] = stara.produkt.nazwa
+            jednostka_wg_produktu[stara.produkt_id] = stara.produkt.jednostka_miary
+        nowy_wg_produktu: dict[int, Decimal] = {}
+        for pozycja_in in dane.pozycje:
+            nowy_wg_produktu[pozycja_in.produkt_id] = (
+                nowy_wg_produktu.get(pozycja_in.produkt_id, Decimal("0")) + pozycja_in.ilosc
+            )
+        for produkt_id, produkt in produkty_wg_id.items():
+            nazwa_wg_produktu[produkt_id] = produkt.nazwa
+            jednostka_wg_produktu[produkt_id] = produkt.jednostka_miary
+
+        fragmenty_zmian: list[str] = []
+        for produkt_id in sorted(set(stary_wg_produktu) | set(nowy_wg_produktu)):
+            stara_ilosc = stary_wg_produktu.get(produkt_id, Decimal("0"))
+            nowa_ilosc = nowy_wg_produktu.get(produkt_id, Decimal("0"))
+            if stara_ilosc == nowa_ilosc:
+                continue
+            fragmenty_zmian.append(
+                f"{nazwa_wg_produktu[produkt_id]}: {stara_ilosc} → {nowa_ilosc} "
+                f"{jednostka_wg_produktu[produkt_id]}"
+            )
+        if fragmenty_zmian:
+            opis_edycji = (
+                f"Zaktualizowano pozycje dokumentu {dokument.numer}: "
+                + "; ".join(fragmenty_zmian)
+                + "."
+            )
 
         # Cofniecie efektu starych pozycji - dokladnie odwrotny kierunek delty
         # niz przy tworzeniu (patrz utworz_dokument_magazynowy). Robione PRZED
@@ -605,6 +654,13 @@ def aktualizuj_dokument_magazynowy(
             if dokument.typ in TYPY_ZWIEKSZAJACE_DOCELOWY:
                 _zmien_ilosc(db, produkt.id, dokument.magazyn_docelowy_id, pozycja_in.ilosc)
 
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.DOKUMENT_MAGAZYNOWY,
+        dokument.id,
+        RodzajZdarzeniaHistorii.EDYCJA,
+        opis_edycji,
+    )
     db.commit()
     db.refresh(dokument)
     return dokument, ostrzezenia
@@ -618,6 +674,13 @@ def zatwierdz_dokument_magazynowy(db: Session, dokument_id: int) -> DokumentMaga
     dokument = pobierz_dokument_magazynowy(db, dokument_id)
     _wymagaj_roboczego(dokument)
     dokument.status = StatusDokumentuMagazynowego.ZATWIERDZONY
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.DOKUMENT_MAGAZYNOWY,
+        dokument.id,
+        RodzajZdarzeniaHistorii.ZATWIERDZENIE,
+        f"Zatwierdzono dokument {dokument.numer} - dokument zablokowany do dalszej edycji.",
+    )
     db.commit()
     db.refresh(dokument)
     return dokument

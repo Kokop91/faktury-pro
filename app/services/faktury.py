@@ -8,9 +8,11 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import Faktura, Klient, PozycjaFaktury
 from app.models.enums import (
     DOZWOLONE_TYPY_DOKUMENTU_KORYGOWANEGO,
+    RodzajZdarzeniaHistorii,
     StatusFaktury,
     StawkaVat,
     TypDokumentu,
+    TypDokumentuHistorii,
 )
 from app.schemas.faktura import (
     FakturaCreate,
@@ -18,7 +20,7 @@ from app.schemas.faktura import (
     PozycjaFakturyCreate,
     znajdz_blad_zgodnosci_typu_dokumentu,
 )
-from app.services import mpp_service
+from app.services import historia_zmian_service, mpp_service
 from app.services.numeracja import nastepny_numer_faktury
 
 UDZIAL_STAWKI_VAT: dict[StawkaVat, Decimal] = {
@@ -268,6 +270,14 @@ def utworz_fakture(db: Session, dane: FakturaCreate) -> Faktura:
     )
 
     db.add(faktura)
+    db.flush()
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.FAKTURA,
+        faktura.id,
+        RodzajZdarzeniaHistorii.UTWORZENIE,
+        f"Utworzono fakturę {faktura.numer} dla klienta '{klient.nazwa}'.",
+    )
     db.commit()
     db.refresh(faktura)
     return faktura
@@ -328,6 +338,13 @@ def aktualizuj_fakture(db: Session, faktura_id: int, dane: FakturaUpdate) -> Fak
             [p.nazwa for p in faktura.pozycje],
         )
 
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.FAKTURA,
+        faktura.id,
+        RodzajZdarzeniaHistorii.EDYCJA,
+        f"Zaktualizowano dane faktury {faktura.numer}.",
+    )
     db.commit()
     db.refresh(faktura)
     return faktura
@@ -350,7 +367,21 @@ def zmien_status_faktury(
             ),
         )
 
+    stary_status = faktura.status
     faktura.status = nowy_status
+    rodzaj = (
+        RodzajZdarzeniaHistorii.ANULOWANIE
+        if nowy_status == StatusFaktury.ANULOWANA
+        else RodzajZdarzeniaHistorii.ZMIANA_STATUSU
+    )
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.FAKTURA,
+        faktura.id,
+        rodzaj,
+        f"Zmieniono status faktury {faktura.numer} z '{stary_status.value}' "
+        f"na '{nowy_status.value}'.",
+    )
     db.commit()
     db.refresh(faktura)
     return faktura

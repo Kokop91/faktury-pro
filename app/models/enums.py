@@ -204,3 +204,23 @@ DOZWOLONE_TYPY_DOKUMENTU_KORYGOWANEGO: frozenset[TypDokumentu] = frozenset(
         TypDokumentu.RACHUNEK,
     }
 )
+
+
+class TypDokumentuHistorii(str, enum.Enum):
+    """Ktorego z 5 typow dokumentow appki dotyczy wpis w HistoriaZmian - bez
+    FK do konkretnej tabeli (appka nie ma jednej wspolnej tabeli dokumentow),
+    wiec dokument_id jest interpretowany w kontekscie tej wartosci."""
+
+    FAKTURA = "faktura"
+    DOKUMENT_MAGAZYNOWY = "dokument_magazynowy"
+    OFERTA = "oferta"
+    ZAMOWIENIE_DO_DOSTAWCY = "zamowienie_do_dostawcy"
+    INWENTARYZACJA = "inwentaryzacja"
+
+
+class RodzajZdarzeniaHistorii(str, enum.Enum):
+    UTWORZENIE = "utworzenie"
+    EDYCJA = "edycja"
+    ZMIANA_STATUSU = "zmiana_statusu"
+    ZATWIERDZENIE = "zatwierdzenie"
+    ANULOWANIE = "anulowanie"

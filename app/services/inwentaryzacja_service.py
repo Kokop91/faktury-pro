@@ -13,8 +13,10 @@ from app.models import (
     StanMagazynowy,
 )
 from app.models.enums import (
+    RodzajZdarzeniaHistorii,
     StatusDokumentuMagazynowego,
     StatusInwentaryzacji,
+    TypDokumentuHistorii,
     TypDokumentuMagazynowego,
 )
 from app.schemas.inwentaryzacja import (
@@ -24,7 +26,7 @@ from app.schemas.inwentaryzacja import (
     PozycjaInwentaryzacjiOut,
 )
 from app.schemas.magazyn import DokumentMagazynowyCreate, PozycjaDokumentuMagazynowegoCreate
-from app.services import magazyn_service
+from app.services import historia_zmian_service, magazyn_service
 from app.services.numeracja_inwentaryzacji import nastepny_numer_inwentaryzacji
 
 
@@ -104,6 +106,13 @@ def otworz_inwentaryzacje(db: Session, dane: InwentaryzacjaCreate) -> Inwentaryz
             )
         )
 
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.INWENTARYZACJA,
+        inwentaryzacja.id,
+        RodzajZdarzeniaHistorii.UTWORZENIE,
+        f"Otworzono spis inwentaryzacyjny {inwentaryzacja.numer} magazynu '{magazyn.nazwa}'.",
+    )
     db.commit()
     db.refresh(inwentaryzacja)
     return pobierz_inwentaryzacje(db, inwentaryzacja.id)
@@ -167,6 +176,14 @@ def zapisz_pozycje(
             )
         pozycja.stan_faktyczny = wpis.stan_faktyczny
 
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.INWENTARYZACJA,
+        inwentaryzacja.id,
+        RodzajZdarzeniaHistorii.EDYCJA,
+        f"Zaktualizowano policzone stany spisu {inwentaryzacja.numer} "
+        f"({len(dane.pozycje)} pozycji).",
+    )
     db.commit()
     db.refresh(inwentaryzacja)
     return pobierz_inwentaryzacje(db, inwentaryzacja.id)
@@ -258,6 +275,22 @@ def zamknij_inwentaryzacje(
 
     inwentaryzacja.status = StatusInwentaryzacji.ZAKONCZONA
     inwentaryzacja.data_zakonczenia = date.today()
+
+    if dokumenty_utworzone:
+        opis_zamkniecia = (
+            f"Zamknięto spis {inwentaryzacja.numer} - wygenerowano "
+            f"{len(dokumenty_utworzone)} dokument(y) korygujący(e)."
+        )
+    else:
+        opis_zamkniecia = f"Zamknięto spis {inwentaryzacja.numer} - brak rozbieżności do skorygowania."
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.INWENTARYZACJA,
+        inwentaryzacja.id,
+        RodzajZdarzeniaHistorii.ZATWIERDZENIE,
+        opis_zamkniecia,
+    )
+
     db.commit()
     db.refresh(inwentaryzacja)
 

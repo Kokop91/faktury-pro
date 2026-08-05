@@ -5,7 +5,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Klient, PozycjaZamowieniaDoDostawcy, ZamowienieDoDostawcy
-from app.models.enums import StatusZamowieniaDoDostawcy
+from app.models.enums import (
+    RodzajZdarzeniaHistorii,
+    StatusZamowieniaDoDostawcy,
+    TypDokumentuHistorii,
+)
 from app.schemas.zamowienie_do_dostawcy import (
     PozycjaZamowieniaCreate,
     ZamowienieDoDostawcyCreate,
@@ -13,6 +17,7 @@ from app.schemas.zamowienie_do_dostawcy import (
     ZamowienieDoDostawcyUpdate,
 )
 from app.services import faktury as faktury_service
+from app.services import historia_zmian_service
 from app.services.numeracja_zdd import nastepny_numer_zdd
 
 # Dozwolone przejscia statusu ZDD - mirror app/services/oferty.py:DOZWOLONE_PRZEJSCIA_STATUSU.
@@ -135,6 +140,14 @@ def utworz_zamowienie(
     )
 
     db.add(zamowienie)
+    db.flush()
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.ZAMOWIENIE_DO_DOSTAWCY,
+        zamowienie.id,
+        RodzajZdarzeniaHistorii.UTWORZENIE,
+        f"Utworzono zamówienie do dostawcy {zamowienie.numer} dla '{dostawca.nazwa}'.",
+    )
     db.commit()
     db.refresh(zamowienie)
     return zamowienie
@@ -171,6 +184,13 @@ def aktualizuj_zamowienie(
         db.flush()
         zamowienie.pozycje.extend(_przelicz_pozycje(dane.pozycje))
 
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.ZAMOWIENIE_DO_DOSTAWCY,
+        zamowienie.id,
+        RodzajZdarzeniaHistorii.EDYCJA,
+        f"Zaktualizowano dane zamówienia {zamowienie.numer}.",
+    )
     db.commit()
     db.refresh(zamowienie)
     return zamowienie
@@ -193,7 +213,21 @@ def zmien_status_zamowienia(
             ),
         )
 
+    stary_status = zamowienie.status
     zamowienie.status = nowy_status
+    rodzaj = (
+        RodzajZdarzeniaHistorii.ANULOWANIE
+        if nowy_status == StatusZamowieniaDoDostawcy.ANULOWANE
+        else RodzajZdarzeniaHistorii.ZMIANA_STATUSU
+    )
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.ZAMOWIENIE_DO_DOSTAWCY,
+        zamowienie.id,
+        rodzaj,
+        f"Zmieniono status zamówienia {zamowienie.numer} z '{stary_status.value}' "
+        f"na '{nowy_status.value}'.",
+    )
     db.commit()
     db.refresh(zamowienie)
     return zamowienie

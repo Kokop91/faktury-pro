@@ -5,12 +5,14 @@ from typing import Callable
 import customtkinter as ctk
 
 from gui import api_client, formatowanie, styl
+from gui.drukowanie import drukuj_pdf
 from gui.integracje_gui import sprawdz_biala_liste
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import (
     etykieta_srodowiska_ksef,
     komunikat_bledu,
     komunikat_info,
+    pokaz_toast,
     potwierdz,
     ustaw_tekst_ladowania,
 )
@@ -44,6 +46,13 @@ KOLUMNY_PRZYPOMNIEN = [
     ("wyslano_o", "Wysłano", 2),
 ]
 
+KOLUMNY_HISTORII = [
+    ("utworzono", "Data", 2),
+    ("rodzaj_zdarzenia", "Zdarzenie", 2),
+    ("opis", "Opis", 5),
+    ("wykonawca", "Wykonał", 2),
+]
+
 ETYKIETY_STAWEK_VAT = {"23": "23%", "8": "8%", "5": "5%", "0": "0%", "zw": "zw."}
 
 # Statusy faktury, dla ktorych rejestrowanie platnosci nie ma sensu biznesowego
@@ -73,6 +82,7 @@ class SzczegolyFaktury(OknoFormularza):
         self._faktura: dict | None = None
         self._platnosci: list[dict] = []
         self._historia_przypomnien: list[dict] = []
+        self._historia_zmian: list[dict] = []
         self._firma: dict | None = None
         self._srodowisko_ksef = "testowe"
         self._produkty_magazynowe: list[dict] = []
@@ -125,20 +135,25 @@ class SzczegolyFaktury(OknoFormularza):
                 historia_przypomnien = api_client.pobierz_historie_przypomnien_faktury(faktura_id)
             except api_client.ApiError:
                 historia_przypomnien = []
+            try:
+                historia_zmian = api_client.pobierz_historie_zmian("faktura", faktura_id)
+            except api_client.ApiError:
+                historia_zmian = []
             return (
                 faktura, nazwa_klienta, platnosci, firma, srodowisko_ksef,
-                produkty, wz_istniejace, historia_przypomnien,
+                produkty, wz_istniejace, historia_przypomnien, historia_zmian,
             )
 
         def sukces(wynik) -> None:
             (
                 faktura, nazwa_klienta, platnosci, firma, srodowisko_ksef,
-                produkty, wz_istniejace, historia_przypomnien,
+                produkty, wz_istniejace, historia_przypomnien, historia_zmian,
             ) = wynik
             self._faktura = faktura
             self._nazwa_klienta = nazwa_klienta
             self._platnosci = platnosci
             self._historia_przypomnien = historia_przypomnien
+            self._historia_zmian = historia_zmian
             self._firma = firma
             self._srodowisko_ksef = srodowisko_ksef
             # Tylko towary magazynowe - uslugi nigdy nie wystepuja w dokumentach
@@ -353,6 +368,19 @@ class SzczegolyFaktury(OknoFormularza):
         )
         self._przycisk_pdf.pack(side="left", padx=(0, styl.ODSTEP_MALY))
 
+        self._przycisk_drukuj = ctk.CTkButton(
+            pasek_akcji,
+            text="Drukuj",
+            font=styl.CZCIONKA_TRESC,
+            fg_color="transparent",
+            border_width=1,
+            border_color=styl.KOLOR_OBRAMOWANIE,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+            hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
+            command=self._drukuj,
+        )
+        self._przycisk_drukuj.pack(side="left", padx=(0, styl.ODSTEP_MALY))
+
         if faktura["status"] == "robocza":
             ctk.CTkButton(
                 pasek_akcji,
@@ -520,6 +548,26 @@ class SzczegolyFaktury(OknoFormularza):
             }
             tabela_przypomnien.ustaw_dane(self._historia_przypomnien, formatery=formatery_przypomnien)
 
+        ctk.CTkLabel(
+            self,
+            text="Historia zmian",
+            font=styl.NAGLOWEK_2,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+        ).grid(row=11, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
+
+        tabela_historii = Tabela(self, kolumny=KOLUMNY_HISTORII, height=150)
+        tabela_historii.grid(
+            row=12, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
+        )
+        formatery_historii = {
+            "utworzono": lambda w: formatowanie.formatuj_data_czas(w["utworzono"]),
+            "rodzaj_zdarzenia": lambda w: formatowanie.formatuj_rodzaj_zdarzenia_historii(
+                w["rodzaj_zdarzenia"]
+            ),
+            "wykonawca": lambda w: w.get("wykonawca") or "—",
+        }
+        tabela_historii.ustaw_dane(self._historia_zmian, formatery=formatery_historii)
+
     def _wygeneruj_wz(self) -> None:
         FormularzWzZFaktury(
             self,
@@ -615,6 +663,23 @@ class SzczegolyFaktury(OknoFormularza):
 
         def blad(e: api_client.ApiError) -> None:
             ustaw_tekst_ladowania(self._przycisk_pdf, False, "Pobierz PDF")
+            komunikat_bledu(self, e.komunikat)
+
+        uruchom_w_tle(self, zadanie, sukces, blad)
+
+    def _drukuj(self) -> None:
+        ustaw_tekst_ladowania(self._przycisk_drukuj, True, "Drukuj", "Przygotowywanie wydruku...")
+
+        def zadanie():
+            tresc = api_client.pobierz_pdf_faktury(self._faktura_id)
+            drukuj_pdf(tresc)
+
+        def sukces(_wynik) -> None:
+            ustaw_tekst_ladowania(self._przycisk_drukuj, False, "Drukuj")
+            pokaz_toast(self, "Dokument wysłany do druku.", typ="sukces")
+
+        def blad(e: api_client.ApiError) -> None:
+            ustaw_tekst_ladowania(self._przycisk_drukuj, False, "Drukuj")
             komunikat_bledu(self, e.komunikat)
 
         uruchom_w_tle(self, zadanie, sukces, blad)

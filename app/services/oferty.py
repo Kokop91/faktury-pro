@@ -6,10 +6,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Faktura, Klient, Oferta, PozycjaOferty
-from app.models.enums import StatusOferty
+from app.models.enums import RodzajZdarzeniaHistorii, StatusOferty, TypDokumentuHistorii
 from app.schemas.faktura import FakturaCreate, PozycjaFakturyCreate
 from app.schemas.oferta import OfertaCreate, OfertaOut, OfertaUpdate, PozycjaOfertyCreate
 from app.services import faktury as faktury_service
+from app.services import historia_zmian_service
 from app.services.numeracja_ofert import nastepny_numer_oferty
 
 # Dozwolone przejscia statusu oferty. WYGASLA nigdy nie jest kluczem ani
@@ -130,6 +131,14 @@ def utworz_oferte(db: Session, dane: OfertaCreate) -> Oferta:
     )
 
     db.add(oferta)
+    db.flush()
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.OFERTA,
+        oferta.id,
+        RodzajZdarzeniaHistorii.UTWORZENIE,
+        f"Utworzono ofertę {oferta.numer} dla klienta '{klient.nazwa}'.",
+    )
     db.commit()
     db.refresh(oferta)
     return oferta
@@ -164,6 +173,13 @@ def aktualizuj_oferte(db: Session, oferta_id: int, dane: OfertaUpdate) -> Oferta
         db.flush()
         oferta.pozycje.extend(_przelicz_pozycje(dane.pozycje))
 
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.OFERTA,
+        oferta.id,
+        RodzajZdarzeniaHistorii.EDYCJA,
+        f"Zaktualizowano dane oferty {oferta.numer}.",
+    )
     db.commit()
     db.refresh(oferta)
     return oferta
@@ -186,7 +202,16 @@ def zmien_status_oferty(
             ),
         )
 
+    stary_status = oferta.status
     oferta.status = nowy_status
+    historia_zmian_service.zapisz_wpis(
+        db,
+        TypDokumentuHistorii.OFERTA,
+        oferta.id,
+        RodzajZdarzeniaHistorii.ZMIANA_STATUSU,
+        f"Zmieniono status oferty {oferta.numer} z '{stary_status.value}' "
+        f"na '{nowy_status.value}'.",
+    )
     db.commit()
     db.refresh(oferta)
     return oferta

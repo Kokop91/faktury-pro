@@ -829,3 +829,15 @@ TIMEOUT_AKTUALIZACJE = 10.0
 
 def sprawdz_aktualizacje() -> dict:
     return _wykonaj("GET", "/aktualizacje/sprawdz", TIMEOUT_AKTUALIZACJE).json()
+
+
+# -- historia zmian (Faza 30) --------------------------------------------------
+
+
+def pobierz_historie_zmian(typ_dokumentu: str, dokument_id: int) -> list[dict]:
+    return _wykonaj(
+        "GET",
+        "/historia-zmian",
+        TIMEOUT_ODCZYT,
+        params={"typ_dokumentu": typ_dokumentu, "dokument_id": dokument_id},
+    ).json()

@@ -245,6 +245,19 @@ def kolor_statusu_inwentaryzacji(status: str) -> str:
     return styl.KOLOR_OSTRZEZENIE if status == "w_trakcie" else styl.KOLOR_SUKCES
 
 
+ETYKIETY_RODZAJU_ZDARZENIA_HISTORII: dict[str, str] = {
+    "utworzenie": "Utworzenie",
+    "edycja": "Edycja",
+    "zmiana_statusu": "Zmiana statusu",
+    "zatwierdzenie": "Zatwierdzenie",
+    "anulowanie": "Anulowanie",
+}
+
+
+def formatuj_rodzaj_zdarzenia_historii(rodzaj: str) -> str:
+    return ETYKIETY_RODZAJU_ZDARZENIA_HISTORII.get(rodzaj, rodzaj)
+
+
 def formatuj_czestotliwosc(czestotliwosc: str) -> str:
     return ETYKIETY_CZESTOTLIWOSCI.get(czestotliwosc, czestotliwosc)
 
