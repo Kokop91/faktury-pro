@@ -1,0 +1,9 @@
+# Zaleznosci potrzebne WYLACZNIE do uruchamiania automatycznego zestawu
+# testow (katalog tests/, pytest) - nie sa potrzebne do dzialania appki,
+# ani w trybie deweloperskim, ani w wersji spakowanej.
+#
+# Instalacja: pip install -r requirements.txt -r requirements-dev.txt
+# Uruchomienie: pytest
+pytest
+httpx
+pytest-timeout

@@ -56,9 +56,34 @@ Architektura appki czyni to ryzyko strukturalnie bardzo małym, ale warto
 
 ## 3. Uruchom weryfikację
 
-W repozytorium **nie ma obecnie zautomatyzowanego zestawu testów** — brak
-katalogu `tests/`, brak konfiguracji pytest, brak workflow CI (sprawdzone
-wprost w repo, nie zakładane). Weryfikacja przed wydaniem jest więc ręczna:
+### 3a. Automatyczny zestaw testów (pytest) — OBOWIĄZKOWE, blokujące
+
+Repozytorium ma zestaw testów automatycznych w `tests/` (pytest) pokrywający
+krytyczne ścieżki: stan magazynowy per typ dokumentu (w tym atomowość MM i
+przeliczanie stanu przy edycji), przeliczenia finansowe (zaokrąglenie
+VAT/netto/brutto, MPP, statusy płatności), izolację danych między profilami
+firm, hasło appki, numerację dokumentów (w tym pod współbieżnością), generowanie
+PDF i pełny cykl backup/restore. To nie jest pełne pokrycie kodu — to siatka
+bezpieczeństwa przed dokładnie tym rodzajem regresji, który już raz ominął
+wszystkie ręczne przeglądy (zapisanie dokumentu magazynowego przestało
+aktualizować stan magazynowy).
+
+**Wydanie z niezaliczonymi testami jest niedopuszczalne.** Przed dalszymi
+krokami tej checklisty:
+
+```powershell
+pip install -r requirements.txt -r requirements-dev.txt   # jednorazowo, jesli jeszcze nie zainstalowane
+pytest
+```
+
+Testy tworzą i migrują własną, jednorazową bazę testową (`faktury_pro_test` +
+pomocnicze bazy izolacji profili/backupu na tym samym serwerze Postgres z
+`.env`) — nigdy nie dotykają bazy deweloperskiej `faktury_pro`. Jeśli
+`pytest` zgłasza błędy — zatrzymaj się i napraw je (albo kod, albo test, jeśli
+test okaże się błędny) zanim przejdziesz dalej. Reszta tej sekcji (ręczna
+weryfikacja) uzupełnia automatyczne testy — nie zastępuje ich.
+
+### 3b. Ręczna weryfikacja
 
 - Uruchom appkę w trybie deweloperskim (`python -m gui.main`, z `.env`) i
   przejdź główne ścieżki dotyczące tego wydania — nową funkcjonalność oraz
