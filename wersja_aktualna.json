@@ -1,5 +1,5 @@
 {
-  "wersja": "1.2.0",
-  "url_instalatora": "https://github.com/Kokop91/faktury-pro/releases/download/v1.2.0/FakturyPro-Setup-1.2.0.exe",
-  "zmiany": "- Nowy dokument: Zamówienie do dostawcy (ZDD) — z numeracją, statusami i możliwością wygenerowania PZ jednym kliknięciem\n- Kartoteka klientów rozszerzona o rolę kontrahenta (klient / dostawca / oba)\n- PDF dla wszystkich dokumentów magazynowych (PZ/WZ/PW/RW/MM), dotąd dostępny tylko dla faktur i ofert\n- Nowy wygląd PDF ofert (osoba przygotowująca, numer konta, pole \"Budowa\", warunki handlowe)\n- Nowe pola: kod magazynu, kod PKWiU/CN produktu, budowa i uwagi na dokumentach magazynowych\n- Numeracja dokumentów magazynowych i ofert w formacie TYP/NUMER/MIESIĄC/ROK z resetem miesięcznym"
+  "wersja": "1.3.0",
+  "url_instalatora": "https://github.com/Kokop91/faktury-pro/releases/download/v1.3.0/FakturyPro-Setup-1.3.0.exe",
+  "zmiany": "- Historia zmian (kto, kiedy, co) dla faktur, ofert, dokumentów magazynowych i zamówień do dostawcy\n- Bezpośrednie drukowanie dokumentów przez systemowe okno drukowania Windows\n- \"Budowa\" na WZ i Ofertach jako pełna kartoteka — nowy widok \"Budowy\" z podsumowaniem dokumentów i szacunkową wartością, szybkie dodawanie z formularza\n- Wysyłka faktur, ofert, WZ i zamówień do dostawcy e-mailem z załączonym PDF, konfigurowalny szablon wiadomości\n- Globalna wyszukiwarka (Ctrl+Shift+F) przeszukująca faktury, oferty, dokumenty magazynowe, zamówienia, klientów i budowy"
 }
