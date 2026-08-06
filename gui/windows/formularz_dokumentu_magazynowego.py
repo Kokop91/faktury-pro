@@ -15,6 +15,7 @@ from gui.widgets_pomocnicze import (
 )
 from gui.windows.baza_formularza import OknoFormularza
 from gui.windows.wiersz_pozycji_magazynowej import WierszPozycjiMagazynowej
+from gui.windows.wybor_budowy import WyborBudowy
 
 TYPY_KOLEJNOSC = formatowanie.KOLEJNOSC_TYPOW_DOKUMENTU_MAGAZYNOWEGO
 _ETYKIETY_TYPOW = [
@@ -252,13 +253,17 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
             ),
         )
 
-        # Budowa (Faza 29) - tylko na WZ.
+        # Budowa (Faza 29/31) - tylko na WZ.
+        budowa_id_poczatkowy = dok.get("budowa_id") if dok else None
+        budowa_nazwa_poczatkowa = (dok.get("budowa") or {}).get("nazwa") if dok else None
         self._ramka_budowa, self._pole_budowa = self._pole(
             przewijany, 6, "Budowa (opcjonalnie)",
-            lambda m: ctk.CTkEntry(m, font=styl.CZCIONKA_TRESC),
+            lambda m: WyborBudowy(
+                m,
+                wartosc_poczatkowa_id=budowa_id_poczatkowy,
+                wartosc_poczatkowa_nazwa=budowa_nazwa_poczatkowa,
+            ),
         )
-        if dok and dok.get("budowa"):
-            self._pole_budowa.insert(0, dok["budowa"])
 
         # Uwagi (Faza 29) - wszystkie typy.
         ramka_uwagi = ctk.CTkFrame(przewijany, fg_color="transparent")
@@ -476,7 +481,7 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
         kontrahent_id = None
         if typ in ("wz", "pz"):
             kontrahent_id = self._id_klienta_wg_etykiety.get(self._var_kontrahent.get())
-        budowa = self._pole_budowa.get().strip() if typ == "wz" else ""
+        budowa_id = self._pole_budowa.pobierz_id() if typ == "wz" else None
         uwagi = self._pole_uwagi.get("1.0", "end").strip()
 
         if self._dokument_edytowany:
@@ -486,7 +491,7 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
                 "data_dokumentu": data_dokumentu.isoformat(),
                 "pozycje": pozycje_dane,
                 "kontrahent_id": kontrahent_id,
-                "budowa": budowa or None,
+                "budowa_id": budowa_id,
                 "uwagi": uwagi or None,
             }
             return dane_update
@@ -506,8 +511,8 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
             dane["numer_faktury_tekst"] = numer_faktury_tekst
         if kontrahent_id is not None:
             dane["kontrahent_id"] = kontrahent_id
-        if budowa:
-            dane["budowa"] = budowa
+        if budowa_id is not None:
+            dane["budowa_id"] = budowa_id
         if uwagi:
             dane["uwagi"] = uwagi
         return dane

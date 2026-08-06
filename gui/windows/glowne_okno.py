@@ -6,7 +6,9 @@ import customtkinter as ctk
 from gui import api_client, ikony, nastawienia, styl
 from gui.ikona_okna import ustaw_ikone
 from gui.watki import uruchom_w_tle
-from gui.widgets_pomocnicze import komunikat_ostrzezenie, pokaz_toast
+from gui.widgets_pomocnicze import komunikat_bledu, komunikat_ostrzezenie, pokaz_toast
+from gui.windows.pasek_gorny import PasekGorny
+from gui.windows.widok_budow import WidokBudowy
 from gui.windows.widok_dashboard import WidokDashboard
 from gui.windows.widok_dokumentow_kosztowych import WidokDokumentowKosztowych
 from gui.windows.widok_faktur import WidokFaktur
@@ -43,13 +45,21 @@ class GlowneOkno(ctk.CTk):
 
         self.grid_columnconfigure(0, weight=0)
         self.grid_columnconfigure(1, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+        # Wiersz 0 = pasek wyszukiwania globalnego (Faza 32, stala wysokosc),
+        # wiersz 1 = kontener widokow (rozciagliwy). Pasek boczny zostaje
+        # PELNOWYSOKOSCIOWY (rowspan=2), zeby wizualnie pozostal jedna spojna
+        # kolumna po lewej, tak jak przed dodaniem paska gornego.
+        self.grid_rowconfigure(0, weight=0)
+        self.grid_rowconfigure(1, weight=1)
 
         self._pasek_boczny = _PasekBoczny(self, on_nawigacja=self._pokaz_widok)
-        self._pasek_boczny.grid(row=0, column=0, sticky="nsw")
+        self._pasek_boczny.grid(row=0, column=0, rowspan=2, sticky="nsw")
+
+        self._pasek_gorny = PasekGorny(self, on_otworz_wynik=self._otworz_wynik_wyszukiwania)
+        self._pasek_gorny.grid(row=0, column=1, sticky="ew")
 
         self._kontener = ctk.CTkFrame(self, fg_color=styl.KOLOR_TLO, corner_radius=0)
-        self._kontener.grid(row=0, column=1, sticky="nsew")
+        self._kontener.grid(row=1, column=1, sticky="nsew")
         self._kontener.grid_columnconfigure(0, weight=1)
         self._kontener.grid_rowconfigure(0, weight=1)
 
@@ -239,6 +249,9 @@ class GlowneOkno(ctk.CTk):
         self.bind_all("<Control-n>", lambda _z: self._nowa_faktura_globalnie())
         self.bind_all("<F5>", lambda _z: self._odswiez_biezacy_widok())
         self.bind_all("<Control-f>", lambda _z: self._fokus_wyszukiwania())
+        # Ctrl+Shift+F (Faza 32) - osobny od Ctrl+F powyzej (wyszukiwanie
+        # lokalne biezacego widoku) - wolny, nigdzie indziej niezajety skrot.
+        self.bind_all("<Control-Shift-F>", lambda _z: self._pasek_gorny.fokus())
 
     def _nowa_faktura_globalnie(self) -> None:
         from gui.windows.formularz_faktury import FormularzFaktury
@@ -258,6 +271,59 @@ class GlowneOkno(ctk.CTk):
         fokus = getattr(widok, "fokus_wyszukiwania", None)
         if callable(fokus):
             fokus()
+
+    def _otworz_wynik_wyszukiwania(self, typ: str, element: dict) -> None:
+        """Klik wyniku globalnej wyszukiwarki (Faza 32) - kazdy typ otwiera
+        sie dokladnie tak samo, jak przy kliknieciu wiersza w swoim wlasnym
+        widoku listy: okna szczegolow doladowuja reszte danych same, majac
+        tylko id (SzczegolyFaktury/SzczegolyOferty/itd.) - poza klientem,
+        ktory (mirror widok_klientow.py) otwiera sie od razu jako formularz
+        edycji, wiec wymaga PELNEGO rekordu, nie tylko okrojonego wyniku
+        wyszukiwania (id/nazwa/typ_kontrahenta)."""
+        if typ == "faktura":
+            from gui.windows.szczegoly_faktury import SzczegolyFaktury
+
+            SzczegolyFaktury(
+                self, faktura_id=element["id"], nazwa_klienta=element.get("klient_nazwa")
+            )
+        elif typ == "oferta":
+            from gui.windows.szczegoly_oferty import SzczegolyOferty
+
+            SzczegolyOferty(
+                self, oferta_id=element["id"], nazwa_klienta=element.get("klient_nazwa")
+            )
+        elif typ == "dokument_magazynowy":
+            from gui.windows.szczegoly_dokumentu_magazynowego import SzczegolyDokumentuMagazynowego
+
+            SzczegolyDokumentuMagazynowego(self, dokument_id=element["id"])
+        elif typ == "zamowienie":
+            from gui.windows.szczegoly_zamowienia_do_dostawcy import SzczegolyZamowieniaDoDostawcy
+
+            SzczegolyZamowieniaDoDostawcy(
+                self, zamowienie_id=element["id"], nazwa_dostawcy=element.get("dostawca_nazwa")
+            )
+        elif typ == "budowa":
+            from gui.windows.szczegoly_budowy import SzczegolyBudowy
+
+            SzczegolyBudowy(self, budowa_id=element["id"])
+        elif typ == "klient":
+            self._otworz_klienta_z_wyszukiwania(element["id"])
+
+    def _otworz_klienta_z_wyszukiwania(self, klient_id: int) -> None:
+        def zadanie():
+            return api_client.pobierz_klienta(klient_id)
+
+        def sukces(klient: dict) -> None:
+            from gui.windows.formularz_klienta import FormularzKlienta
+
+            widok_klienci = self._widoki.get("klienci")
+            on_zapisano = widok_klienci.odswiez if widok_klienci is not None else (lambda: None)
+            FormularzKlienta(self, on_zapisano=on_zapisano, klient=klient)
+
+        def blad(e: api_client.ApiError) -> None:
+            komunikat_bledu(self, e.komunikat)
+
+        uruchom_w_tle(self, zadanie, sukces, blad)
 
     def _utworz_widok(self, klucz: str) -> ctk.CTkFrame:
         if klucz == "dashboard":
@@ -280,6 +346,8 @@ class GlowneOkno(ctk.CTk):
             return WidokKlientow(self._kontener)
         if klucz == "magazyn":
             return WidokMagazynu(self._kontener)
+        if klucz == "budowy":
+            return WidokBudowy(self._kontener)
         if klucz == "ustawienia":
             return WidokUstawien(self._kontener)
         raise ValueError(f"Nieznany widok: {klucz}")
@@ -321,6 +389,7 @@ class _PasekBoczny(ctk.CTkFrame):
         ("rentownosc", "Rentowność"),
         ("klienci", "Klienci"),
         ("magazyn", "Magazyn"),
+        ("budowy", "Budowy"),
         ("ustawienia", "Ustawienia"),
     ]
 

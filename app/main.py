@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.api import (
     aktualizacje,
+    budowy,
     dashboard,
     dokumenty_kosztowe,
     email,
@@ -23,6 +24,7 @@ from app.api import (
     przypomnienia,
     raporty,
     rentownosc,
+    wyszukiwanie,
     zamowienia_do_dostawcy,
 )
 from app.database import get_db
@@ -50,6 +52,8 @@ app.include_router(przypomnienia.router)
 app.include_router(aktualizacje.router)
 app.include_router(zamowienia_do_dostawcy.router)
 app.include_router(historia_zmian.router)
+app.include_router(budowy.router)
+app.include_router(wyszukiwanie.router)
 
 
 @app.get("/health")

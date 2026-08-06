@@ -19,6 +19,7 @@ from gui.widgets_pomocnicze import (
 from gui.windows.baza_formularza import OknoFormularza
 from gui.windows.formularz_faktury import FormularzFaktury
 from gui.windows.formularz_platnosci import FormularzPlatnosci
+from gui.windows.formularz_wysylki_email import FormularzWysylkiEmail
 from gui.windows.formularz_wz_z_faktury import FormularzWzZFaktury, dopasuj_pozycje_do_produktow
 from gui.windows.szczegoly_dokumentu_magazynowego import SzczegolyDokumentuMagazynowego
 from gui.windows.tabela import Tabela
@@ -381,6 +382,19 @@ class SzczegolyFaktury(OknoFormularza):
         )
         self._przycisk_drukuj.pack(side="left", padx=(0, styl.ODSTEP_MALY))
 
+        self._przycisk_email = ctk.CTkButton(
+            pasek_akcji,
+            text="Wyślij mailem",
+            font=styl.CZCIONKA_TRESC,
+            fg_color="transparent",
+            border_width=1,
+            border_color=styl.KOLOR_OBRAMOWANIE,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+            hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
+            command=self._wyslij_email,
+        )
+        self._przycisk_email.pack(side="left", padx=(0, styl.ODSTEP_MALY))
+
         if faktura["status"] == "robocza":
             ctk.CTkButton(
                 pasek_akcji,
@@ -680,6 +694,33 @@ class SzczegolyFaktury(OknoFormularza):
 
         def blad(e: api_client.ApiError) -> None:
             ustaw_tekst_ladowania(self._przycisk_drukuj, False, "Drukuj")
+            komunikat_bledu(self, e.komunikat)
+
+        uruchom_w_tle(self, zadanie, sukces, blad)
+
+    def _wyslij_email(self) -> None:
+        ustaw_tekst_ladowania(self._przycisk_email, True, "Wyślij mailem", "Przygotowywanie...")
+
+        def zadanie():
+            try:
+                klient = api_client.pobierz_klienta(self._faktura["klient_id"])
+                return klient.get("email")
+            except api_client.ApiError:
+                # Best-effort - brak domyslnego adresu nie moze zablokowac
+                # otwarcia dialogu, uzytkownik zawsze moze wpisac adres recznie.
+                return None
+
+        def sukces(adres_domyslny: str | None) -> None:
+            ustaw_tekst_ladowania(self._przycisk_email, False, "Wyślij mailem")
+            FormularzWysylkiEmail(
+                self,
+                tytul_dokumentu=f"Faktura {self._faktura['numer']}",
+                adres_domyslny=adres_domyslny,
+                zadanie_wysylki=lambda adres: api_client.wyslij_fakture_email(self._faktura_id, adres),
+            )
+
+        def blad(e: api_client.ApiError) -> None:
+            ustaw_tekst_ladowania(self._przycisk_email, False, "Wyślij mailem")
             komunikat_bledu(self, e.komunikat)
 
         uruchom_w_tle(self, zadanie, sukces, blad)

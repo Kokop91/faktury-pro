@@ -4,6 +4,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import StatusDokumentuMagazynowego, StawkaVat, TypDokumentuMagazynowego
+from app.schemas.budowa import BudowaOut
 
 
 class ProduktBase(BaseModel):
@@ -132,10 +133,10 @@ class DokumentMagazynowyCreate(BaseModel):
     # zostal wpisany, ale nie dopasowany do zadnej faktury w systemie.
     numer_faktury_tekst: str | None = Field(default=None, max_length=100)
     # Faza 29 - kontrahent (odbiorca dla WZ / dostawca dla PZ, patrz
-    # app/models/dokument_magazynowy.py), "budowa" (tylko WZ) i "uwagi"
-    # (wszystkie typy) - wszystkie opcjonalne.
+    # app/models/dokument_magazynowy.py), "budowa" (tylko WZ, Faza 31 - FK do
+    # app/models/budowa.py) i "uwagi" (wszystkie typy) - wszystkie opcjonalne.
     kontrahent_id: int | None = None
-    budowa: str | None = Field(default=None, max_length=255)
+    budowa_id: int | None = None
     uwagi: str | None = Field(default=None, max_length=5000)
     # Faza 29 - ustawiane WYLACZNIE przez formularz_pz_z_zamowienia.py (mirror
     # formularz_wz_z_faktury.py z Fazy 19), niezmienne po utworzeniu (patrz
@@ -155,7 +156,7 @@ class DokumentMagazynowyUpdate(BaseModel):
 
     data_dokumentu: date | None = None
     kontrahent_id: int | None = None
-    budowa: str | None = Field(default=None, max_length=255)
+    budowa_id: int | None = None
     uwagi: str | None = Field(default=None, max_length=5000)
     pozycje: list[PozycjaDokumentuMagazynowegoCreate] | None = Field(
         default=None, min_length=1
@@ -175,7 +176,8 @@ class DokumentMagazynowyOut(BaseModel):
     faktura_powiazana_id: int | None
     numer_faktury_tekst: str | None
     kontrahent_id: int | None
-    budowa: str | None
+    budowa_id: int | None
+    budowa: BudowaOut | None
     uwagi: str | None
     zamowienie_zrodlowe_id: int | None
     pozycje: list[PozycjaDokumentuMagazynowegoOut]

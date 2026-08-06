@@ -15,6 +15,7 @@ from gui.widgets_pomocnicze import (
 )
 from gui.windows.baza_formularza import OknoFormularza
 from gui.windows.formularz_dokumentu_magazynowego import FormularzDokumentuMagazynowego
+from gui.windows.formularz_wysylki_email import FormularzWysylkiEmail
 from gui.windows.tabela import Tabela
 
 KOLUMNY_POZYCJI = [
@@ -73,20 +74,29 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
                 faktura = api_client.pobierz_fakture(dokument["faktura_powiazana_id"])
                 faktura_numer = faktura["numer"]
             kontrahent_nazwa = None
+            kontrahent_email = None
             if dokument.get("kontrahent_id"):
                 kontrahent = api_client.pobierz_klienta(dokument["kontrahent_id"])
                 kontrahent_nazwa = kontrahent["nazwa"]
+                kontrahent_email = kontrahent.get("email")
             try:
                 historia_zmian = api_client.pobierz_historie_zmian(
                     "dokument_magazynowy", dokument_id
                 )
             except api_client.ApiError:
                 historia_zmian = []
-            return dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa, historia_zmian
+            return (
+                dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa,
+                kontrahent_email, historia_zmian,
+            )
 
         def sukces(wynik) -> None:
-            dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa, historia_zmian = wynik
+            (
+                dokument, magazyny, produkty, faktura_numer, kontrahent_nazwa,
+                kontrahent_email, historia_zmian,
+            ) = wynik
             self._historia_zmian = historia_zmian
+            self._kontrahent_email = kontrahent_email
             if odswiezenie:
                 for dziecko in self.winfo_children():
                     dziecko.destroy()
@@ -168,7 +178,7 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
         if kontrahent_nazwa:
             wiersze_info.append(("Kontrahent", kontrahent_nazwa))
         if dokument.get("budowa"):
-            wiersze_info.append(("Budowa", dokument["budowa"]))
+            wiersze_info.append(("Budowa", dokument["budowa"]["nazwa"]))
         if dokument.get("uwagi"):
             wiersze_info.append(("Uwagi", dokument["uwagi"]))
 
@@ -218,6 +228,23 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
             command=self._drukuj,
         )
         self._przycisk_drukuj.pack(side="left", padx=(0, styl.ODSTEP_MALY))
+
+        # Wysylka mailem (Faza 31) - tylko PZ/WZ maja zewnetrznego kontrahenta
+        # (patrz app/models/dokument_magazynowy.py:kontrahent_id) - dla PW/RW/MM
+        # nie ma komu wyslac, wiec przycisk w ogole sie nie pojawia.
+        if dokument.get("kontrahent_id"):
+            self._przycisk_email = ctk.CTkButton(
+                pasek_akcji,
+                text="Wyślij mailem",
+                font=styl.CZCIONKA_TRESC,
+                fg_color="transparent",
+                border_width=1,
+                border_color=styl.KOLOR_OBRAMOWANIE,
+                text_color=styl.KOLOR_TEKST_GLOWNY,
+                hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
+                command=self._wyslij_email,
+            )
+            self._przycisk_email.pack(side="left", padx=(0, styl.ODSTEP_MALY))
 
         if dokument["status"] == "roboczy":
             ctk.CTkButton(
@@ -352,6 +379,18 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
             komunikat_bledu(self, e.komunikat)
 
         uruchom_w_tle(self, zadanie, sukces, blad)
+
+    def _wyslij_email(self) -> None:
+        # Adres kontrahenta jest juz zaladowany w _zaladuj (self._kontrahent_email) -
+        # w odroznieniu od faktury/oferty, tu nie trzeba dodatkowego zapytania.
+        FormularzWysylkiEmail(
+            self,
+            tytul_dokumentu=f"Dokument {self._dokument['numer']}",
+            adres_domyslny=self._kontrahent_email,
+            zadanie_wysylki=lambda adres: api_client.wyslij_dokument_magazynowy_email(
+                self._dokument_id, adres
+            ),
+        )
 
     def _edytuj(self) -> None:
         FormularzDokumentuMagazynowego(

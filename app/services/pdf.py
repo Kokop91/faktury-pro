@@ -162,6 +162,7 @@ def _pobierz_oferte_do_pdf(db: Session, oferta_id: int) -> Oferta:
         .options(
             selectinload(Oferta.pozycje),
             joinedload(Oferta.klient).joinedload(Klient.firma),
+            joinedload(Oferta.budowa),
         )
         .where(Oferta.id == oferta_id)
     )
@@ -217,6 +218,7 @@ def _pobierz_dokument_magazynowy_do_pdf(db: Session, dokument_id: int) -> Dokume
             joinedload(DokumentMagazynowy.magazyn_zrodlowy),
             joinedload(DokumentMagazynowy.magazyn_docelowy),
             joinedload(DokumentMagazynowy.kontrahent),
+            joinedload(DokumentMagazynowy.budowa),
         )
         .where(DokumentMagazynowy.id == dokument_id)
     )

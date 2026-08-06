@@ -9,7 +9,9 @@ from app.schemas.zamowienie_do_dostawcy import (
     ZamowienieDoDostawcyStatusUpdate,
     ZamowienieDoDostawcyUpdate,
 )
+from app.schemas.wysylka_email import WyslijDokumentEmailIn, WyslijEmailOut
 from app.services import pdf as pdf_service
+from app.services import wysylka_email_dokumentow
 from app.services import zamowienia_do_dostawcy as zamowienia_service
 
 router = APIRouter(prefix="/zamowienia-do-dostawcy", tags=["zamowienia-do-dostawcy"])
@@ -53,6 +55,13 @@ def zmien_status_zamowienia(
 ):
     zamowienie = zamowienia_service.zmien_status_zamowienia(db, zamowienie_id, dane.status)
     return zamowienia_service.zbuduj_zamowienie_out(zamowienie)
+
+
+@router.post("/{zamowienie_id}/email/wyslij", response_model=WyslijEmailOut)
+def wyslij_zamowienie_email(
+    zamowienie_id: int, dane: WyslijDokumentEmailIn, db: Session = Depends(get_db)
+):
+    return wysylka_email_dokumentow.wyslij_zamowienie_email(db, zamowienie_id, dane.adres_do)
 
 
 @router.get("/{zamowienie_id}/pdf")

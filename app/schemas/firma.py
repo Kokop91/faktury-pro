@@ -48,6 +48,10 @@ class FirmaBase(BaseModel):
     strona_www: str | None = Field(default=None, max_length=255)
     domyslne_warunki_handlowe: str | None = Field(default=None, max_length=5000)
 
+    # Faza 31 - patrz komentarz przy modelu Firma.
+    wysylka_dokumentu_szablon_temat: str | None = Field(default=None, max_length=255)
+    wysylka_dokumentu_szablon_tresc: str | None = Field(default=None, max_length=5000)
+
     _waliduj_nip = field_validator("nip", mode="before")(waliduj_nip)
     _waliduj_kod_pocztowy = field_validator("kod_pocztowy")(waliduj_kod_pocztowy)
     _waliduj_telefon = field_validator("telefon")(waliduj_telefon)
@@ -90,6 +94,9 @@ class FirmaUpdate(BaseModel):
     przygotowal: str | None = Field(default=None, max_length=255)
     strona_www: str | None = Field(default=None, max_length=255)
     domyslne_warunki_handlowe: str | None = Field(default=None, max_length=5000)
+
+    wysylka_dokumentu_szablon_temat: str | None = Field(default=None, max_length=255)
+    wysylka_dokumentu_szablon_tresc: str | None = Field(default=None, max_length=5000)
 
     _waliduj_nip = field_validator("nip", mode="before")(waliduj_nip)
     _waliduj_kod_pocztowy = field_validator("kod_pocztowy")(waliduj_kod_pocztowy)

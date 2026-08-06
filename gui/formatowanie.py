@@ -126,6 +126,11 @@ ETYKIETY_STATUSU_INWENTARYZACJI: dict[str, str] = {
     "zakonczona": "Zakończona",
 }
 
+ETYKIETY_STATUSU_BUDOWY: dict[str, str] = {
+    "aktywna": "Aktywna",
+    "zakonczona": "Zakończona",
+}
+
 ETYKIETY_CZESTOTLIWOSCI: dict[str, str] = {
     "miesieczna": "Miesięczna",
     "kwartalna": "Kwartalna",
@@ -245,12 +250,21 @@ def kolor_statusu_inwentaryzacji(status: str) -> str:
     return styl.KOLOR_OSTRZEZENIE if status == "w_trakcie" else styl.KOLOR_SUKCES
 
 
+def formatuj_status_budowy(status: str) -> str:
+    return ETYKIETY_STATUSU_BUDOWY.get(status, status)
+
+
+def kolor_statusu_budowy(status: str) -> str:
+    return styl.KOLOR_SUKCES if status == "aktywna" else styl.KOLOR_TEKST_DRUGORZEDNY
+
+
 ETYKIETY_RODZAJU_ZDARZENIA_HISTORII: dict[str, str] = {
     "utworzenie": "Utworzenie",
     "edycja": "Edycja",
     "zmiana_statusu": "Zmiana statusu",
     "zatwierdzenie": "Zatwierdzenie",
     "anulowanie": "Anulowanie",
+    "wyslanie_email": "Wysłano e-mailem",
 }
 
 

@@ -7,6 +7,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import (
+    Budowa,
     DokumentMagazynowy,
     Firma,
     Klient,
@@ -429,6 +430,11 @@ def utworz_dokument_magazynowy(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Nie znaleziono kontrahenta o id {dane.kontrahent_id}.",
         )
+    if dane.budowa_id is not None and db.get(Budowa, dane.budowa_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Nie znaleziono budowy o id {dane.budowa_id}.",
+        )
 
     firma = _pobierz_jedyna_firme(db)
     numer = nastepny_numer_dokumentu_magazynowego(
@@ -445,7 +451,7 @@ def utworz_dokument_magazynowy(
         faktura_powiazana_id=dane.faktura_powiazana_id,
         numer_faktury_tekst=dane.numer_faktury_tekst,
         kontrahent_id=dane.kontrahent_id,
-        budowa=dane.budowa,
+        budowa_id=dane.budowa_id,
         uwagi=dane.uwagi,
         zamowienie_zrodlowe_id=dane.zamowienie_zrodlowe_id,
     )
@@ -543,8 +549,13 @@ def aktualizuj_dokument_magazynowy(
                 detail=f"Nie znaleziono kontrahenta o id {dane.kontrahent_id}.",
             )
         dokument.kontrahent_id = dane.kontrahent_id
-    if dane.budowa is not None:
-        dokument.budowa = dane.budowa
+    if dane.budowa_id is not None:
+        if db.get(Budowa, dane.budowa_id) is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Nie znaleziono budowy o id {dane.budowa_id}.",
+            )
+        dokument.budowa_id = dane.budowa_id
     if dane.uwagi is not None:
         dokument.uwagi = dane.uwagi
 

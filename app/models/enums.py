@@ -224,3 +224,9 @@ class RodzajZdarzeniaHistorii(str, enum.Enum):
     ZMIANA_STATUSU = "zmiana_statusu"
     ZATWIERDZENIE = "zatwierdzenie"
     ANULOWANIE = "anulowanie"
+    WYSLANIE_EMAIL = "wyslanie_email"
+
+
+class StatusBudowy(str, enum.Enum):
+    AKTYWNA = "aktywna"
+    ZAKONCZONA = "zakonczona"

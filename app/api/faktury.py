@@ -16,11 +16,13 @@ from app.schemas.faktura import (
     WyslijZbiorczoIn,
 )
 from app.schemas.przypomnienia import PrzypomnieniePlatnosciOut
+from app.schemas.wysylka_email import WyslijDokumentEmailIn, WyslijEmailOut
 from app.services import faktury as faktury_service
 from app.services import ksef_service
 from app.services import pdf as pdf_service
 from app.services import platnosci as platnosci_service
 from app.services import przypomnienia_service
+from app.services import wysylka_email_dokumentow
 
 router = APIRouter(prefix="/faktury", tags=["faktury"])
 
@@ -117,6 +119,13 @@ def zmien_status_faktury(
 @router.post("/{faktura_id}/ksef/wyslij", response_model=WyslijKsefOut)
 def wyslij_fakture_do_ksef(faktura_id: int, db: Session = Depends(get_db)):
     return ksef_service.wyslij_fakture_do_ksef(db, faktura_id)
+
+
+@router.post("/{faktura_id}/email/wyslij", response_model=WyslijEmailOut)
+def wyslij_fakture_email(
+    faktura_id: int, dane: WyslijDokumentEmailIn, db: Session = Depends(get_db)
+):
+    return wysylka_email_dokumentow.wyslij_fakture_email(db, faktura_id, dane.adres_do)
 
 
 @router.get("/{faktura_id}/ksef/upo")

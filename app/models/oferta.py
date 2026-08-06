@@ -38,11 +38,12 @@ class Oferta(Base):
         default=StatusOferty.ROBOCZA,
     )
 
-    # Faza 29 - nazwa budowy/projektu (drukowana na PDF, jesli wypelniona) i
+    # Budowa (Faza 31 - wczesniej wolny tekst, teraz FK do wlasnego obiektu,
+    # patrz app/models/budowa.py; drukowana na PDF, jesli wypelniona) i
     # warunki handlowe (dlugi, wieloliniowy tekst - domyslnie podstawiany z
     # Firma.domyslne_warunki_handlowe przy tworzeniu nowej oferty, patrz
     # gui/windows/formularz_oferty.py, dalej w pelni edytowalne per oferta).
-    budowa: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    budowa_id: Mapped[int | None] = mapped_column(ForeignKey("budowy.id"), nullable=True)
     warunki_handlowe: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     utworzono: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -51,6 +52,7 @@ class Oferta(Base):
     )
 
     klient: Mapped["Klient"] = relationship(back_populates="oferty")
+    budowa: Mapped["Budowa | None"] = relationship(foreign_keys=[budowa_id])
     pozycje: Mapped[list["PozycjaOferty"]] = relationship(
         back_populates="oferta", cascade="all, delete-orphan"
     )

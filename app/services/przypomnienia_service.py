@@ -28,6 +28,7 @@ from app.schemas.przypomnienia import (
 from app.services import email_service, firma as firma_service
 from app.services.email_service import BladEmail
 from app.services.platnosci import lista_naleznosci
+from app.services.szablony_email import renderuj as _renderuj_szablon
 
 ETYKIETY_TYPU: dict[TypPrzypomnienia, str] = {
     TypPrzypomnienia.PRZED_TERMINEM: "zbliża się termin płatności",
@@ -46,16 +47,6 @@ DOMYSLNA_TRESC = (
 )
 
 
-class _SlownikBezpieczny(dict):
-    """`str.format_map` z tym slownikiem nigdy nie rzuca KeyError na
-    nieznanym placeholderze w recznie edytowanym szablonie (Ustawienia) -
-    zamiast tego zostawia go w tekscie tak jak wpisany (`{cos}`), zeby
-    uzytkownik od razu widzial literowke zamiast dostac 500 przy wysylce."""
-
-    def __missing__(self, klucz: str) -> str:
-        return "{" + klucz + "}"
-
-
 def _formatuj_kwote(grosze: int, waluta: str) -> str:
     zlote, reszta = divmod(abs(grosze), 100)
     tekst = f"{zlote:,}".replace(",", " ")
@@ -68,17 +59,21 @@ def _formatuj_date(wartosc: date) -> str:
 
 
 def _renderuj(firma: Firma, faktura: Faktura, typ: TypPrzypomnienia) -> tuple[str, str]:
-    kontekst = _SlownikBezpieczny(
-        numer_faktury=faktura.numer,
-        kwota_pozostala=_formatuj_kwote(faktura.kwota_pozostala_grosze, faktura.waluta),
-        termin_platnosci=_formatuj_date(faktura.termin_platnosci),
-        nazwa_firmy=firma.nazwa,
-        nazwa_klienta=faktura.klient.nazwa,
-        typ_przypomnienia=ETYKIETY_TYPU[typ],
+    kontekst = {
+        "numer_faktury": faktura.numer,
+        "kwota_pozostala": _formatuj_kwote(faktura.kwota_pozostala_grosze, faktura.waluta),
+        "termin_platnosci": _formatuj_date(faktura.termin_platnosci),
+        "nazwa_firmy": firma.nazwa,
+        "nazwa_klienta": faktura.klient.nazwa,
+        "typ_przypomnienia": ETYKIETY_TYPU[typ],
+    }
+    return _renderuj_szablon(
+        firma.przypomnienia_szablon_temat,
+        firma.przypomnienia_szablon_tresc,
+        DOMYSLNY_TEMAT,
+        DOMYSLNA_TRESC,
+        kontekst,
     )
-    temat = (firma.przypomnienia_szablon_temat or DOMYSLNY_TEMAT).format_map(kontekst)
-    tresc = (firma.przypomnienia_szablon_tresc or DOMYSLNA_TRESC).format_map(kontekst)
-    return temat, tresc
 
 
 def _juz_wyslane(db: Session, faktura_ids: list[int]) -> dict[int, set[TypPrzypomnienia]]:

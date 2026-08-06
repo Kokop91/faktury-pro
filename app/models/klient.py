@@ -14,7 +14,7 @@ class Klient(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     firma_id: Mapped[int] = mapped_column(ForeignKey("firmy.id"), nullable=False)
 
-    nazwa: Mapped[str] = mapped_column(String(255), nullable=False)
+    nazwa: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     nip: Mapped[str | None] = mapped_column(String(10))
 
     ulica: Mapped[str | None] = mapped_column(String(255))

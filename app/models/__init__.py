@@ -14,6 +14,7 @@ from app.models.enums import (
     TypDokumentuMagazynowego,
     TypPrzypomnienia,
 )
+from app.models.budowa import Budowa
 from app.models.faktura import Faktura
 from app.models.firma import Firma
 from app.models.historia_zmian import HistoriaZmian
@@ -81,4 +82,5 @@ __all__ = [
     "ZamowienieDoDostawcy",
     "PozycjaZamowieniaDoDostawcy",
     "HistoriaZmian",
+    "Budowa",
 ]

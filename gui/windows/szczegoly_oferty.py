@@ -16,6 +16,7 @@ from gui.widgets_pomocnicze import (
 from gui.windows.baza_formularza import OknoFormularza
 from gui.windows.formularz_faktury import FormularzFaktury
 from gui.windows.formularz_oferty import FormularzOferty
+from gui.windows.formularz_wysylki_email import FormularzWysylkiEmail
 from gui.windows.szczegoly_faktury import SzczegolyFaktury
 from gui.windows.tabela import Tabela
 
@@ -140,7 +141,7 @@ class SzczegolyOferty(OknoFormularza):
             ("Waluta", waluta_tekst, None),
         ]
         if oferta.get("budowa"):
-            wiersze_info.append(("Budowa", oferta["budowa"], None))
+            wiersze_info.append(("Budowa", oferta["budowa"]["nazwa"], None))
         if oferta.get("warunki_handlowe"):
             wiersze_info.append(("Warunki handlowe", oferta["warunki_handlowe"], None))
 
@@ -253,6 +254,19 @@ class SzczegolyOferty(OknoFormularza):
             command=self._drukuj,
         )
         self._przycisk_drukuj.pack(side="left", padx=(0, styl.ODSTEP_MALY))
+
+        self._przycisk_email = ctk.CTkButton(
+            pasek_akcji,
+            text="Wyślij mailem",
+            font=styl.CZCIONKA_TRESC,
+            fg_color="transparent",
+            border_width=1,
+            border_color=styl.KOLOR_OBRAMOWANIE,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+            hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
+            command=self._wyslij_email,
+        )
+        self._przycisk_email.pack(side="left", padx=(0, styl.ODSTEP_MALY))
 
         if oferta["status"] == "robocza":
             ctk.CTkButton(
@@ -396,6 +410,31 @@ class SzczegolyOferty(OknoFormularza):
 
         def blad(e: api_client.ApiError) -> None:
             ustaw_tekst_ladowania(self._przycisk_drukuj, False, "Drukuj")
+            komunikat_bledu(self, e.komunikat)
+
+        uruchom_w_tle(self, zadanie, sukces, blad)
+
+    def _wyslij_email(self) -> None:
+        ustaw_tekst_ladowania(self._przycisk_email, True, "Wyślij mailem", "Przygotowywanie...")
+
+        def zadanie():
+            try:
+                klient = api_client.pobierz_klienta(self._oferta["klient_id"])
+                return klient.get("email")
+            except api_client.ApiError:
+                return None
+
+        def sukces(adres_domyslny: str | None) -> None:
+            ustaw_tekst_ladowania(self._przycisk_email, False, "Wyślij mailem")
+            FormularzWysylkiEmail(
+                self,
+                tytul_dokumentu=f"Oferta {self._oferta['numer']}",
+                adres_domyslny=adres_domyslny,
+                zadanie_wysylki=lambda adres: api_client.wyslij_oferte_email(self._oferta_id, adres),
+            )
+
+        def blad(e: api_client.ApiError) -> None:
+            ustaw_tekst_ladowania(self._przycisk_email, False, "Wyślij mailem")
             komunikat_bledu(self, e.komunikat)
 
         uruchom_w_tle(self, zadanie, sukces, blad)

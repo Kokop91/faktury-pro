@@ -82,6 +82,12 @@ class Firma(Base):
     strona_www: Mapped[str | None] = mapped_column(String(255))
     domyslne_warunki_handlowe: Mapped[str | None] = mapped_column(Text)
 
+    # Faza 31 - jeden wspolny szablon wysylki dokumentu mailem (faktura/oferta/
+    # dokument magazynowy/ZDD), mirror przypomnienia_szablon_*/None = wbudowany
+    # domyslny szablon (patrz app/services/wysylka_email_dokumentow.py).
+    wysylka_dokumentu_szablon_temat: Mapped[str | None] = mapped_column(String(255))
+    wysylka_dokumentu_szablon_tresc: Mapped[str | None] = mapped_column(Text)
+
     utworzono: Mapped[datetime] = mapped_column(server_default=func.now())
     zaktualizowano: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()
@@ -92,3 +98,4 @@ class Firma(Base):
     magazyny: Mapped[list["Magazyn"]] = relationship(back_populates="firma")
     dokumenty_kosztowe: Mapped[list["DokumentKosztowy"]] = relationship(back_populates="firma")
     koszty_reczne: Mapped[list["KosztReczny"]] = relationship(back_populates="firma")
+    budowy: Mapped[list["Budowa"]] = relationship(back_populates="firma")

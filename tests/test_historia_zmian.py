@@ -486,6 +486,36 @@ def test_wykonawca_odczytywany_z_firmy(db_session, seed_firma):
     assert wpisy[0].wykonawca == "Jan Kowalski"
 
 
+# --- Wysylka mailem (Faza 31) ---
+
+
+def test_wyslanie_email_loguje_wpis_historii(db_session, seed_firma, monkeypatch):
+    """Domyka macierz "jeden test na osiagalne zdarzenie" o RodzajZdarzeniaHistorii.WYSLANIE_EMAIL -
+    szczegolowe przypadki brzegowe (brak adresu, blad SMTP, PW bez kontrahenta)
+    sa w tests/test_wysylka_email_dokumentow.py, tu tylko potwierdzenie ze
+    zdarzenie faktycznie trafia do historii z odpowiednim rodzajem."""
+    from app.services import wysylka_email_dokumentow
+
+    monkeypatch.setattr(
+        wysylka_email_dokumentow, "wyslij_email", lambda *a, **kw: None
+    )
+    klient = build_klient(db_session)
+    klient.email = "test@przyklad.pl"
+    db_session.commit()
+    faktura = faktury_service.utworz_fakture(
+        db_session,
+        FakturaCreate(
+            klient_id=klient.id, data_wystawienia=DZIS, data_sprzedazy=DZIS, pozycje=[_pozycja_faktury()]
+        ),
+    )
+
+    wynik = wysylka_email_dokumentow.wyslij_fakture_email(db_session, faktura.id, None)
+
+    assert wynik.powodzenie is True
+    wpisy = _historia(db_session, TypDokumentuHistorii.FAKTURA, faktura.id)
+    assert wpisy[0].rodzaj_zdarzenia == RodzajZdarzeniaHistorii.WYSLANIE_EMAIL
+
+
 # --- Niemodyfikowalnosc ---
 
 

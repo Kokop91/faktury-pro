@@ -142,6 +142,16 @@ def _rysuj_zamowienie(rysuj: ImageDraw.ImageDraw, s: Callable[[float], float], w
     rysuj.polygon([(s(8.5), s(7.5)), (s(15.5), s(7.5)), (s(12), s(11.5))], fill="white")
 
 
+def _rysuj_budowa(rysuj: ImageDraw.ImageDraw, s: Callable[[float], float], w: float) -> None:
+    """Zuraw budowlany (maszt + wysiegnik + hak) nad prostokatna podstawa
+    (budynek w budowie, Faza 31) - odroznialny od ikony "magazyn" (dach)."""
+    rysuj.rectangle([s(4), s(15), s(14), s(21)], outline="white", width=w)
+    rysuj.line([s(7), s(21), s(7), s(4)], fill="white", width=w)
+    rysuj.line([s(7), s(4), s(20), s(4)], fill="white", width=w)
+    rysuj.line([s(20), s(4), s(20), s(9)], fill="white", width=w)
+    rysuj.line([s(7), s(4), s(4), s(7)], fill="white", width=w)
+
+
 _RYSOWNICE: dict[str, Callable[[ImageDraw.ImageDraw, Callable[[float], float], int], None]] = {
     "faktury": _rysuj_dokument,
     "oferty": _rysuj_oferta,
@@ -149,6 +159,7 @@ _RYSOWNICE: dict[str, Callable[[ImageDraw.ImageDraw, Callable[[float], float], i
     "naleznosci": _rysuj_wallet,
     "klienci": _rysuj_osoba,
     "magazyn": _rysuj_magazyn,
+    "budowy": _rysuj_budowa,
     "ustawienia": _rysuj_zebatka,
     "plus": _rysuj_plus,
     "dashboard": _rysuj_dashboard,

@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Faktura, Klient, Oferta, PozycjaOferty
+from app.models import Budowa, Faktura, Klient, Oferta, PozycjaOferty
 from app.models.enums import RodzajZdarzeniaHistorii, StatusOferty, TypDokumentuHistorii
 from app.schemas.faktura import FakturaCreate, PozycjaFakturyCreate
 from app.schemas.oferta import OfertaCreate, OfertaOut, OfertaUpdate, PozycjaOfertyCreate
@@ -110,6 +110,11 @@ def lista_ofert(
 
 def utworz_oferte(db: Session, dane: OfertaCreate) -> Oferta:
     klient = _pobierz_klienta_lub_404(db, dane.klient_id)
+    if dane.budowa_id is not None and db.get(Budowa, dane.budowa_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Nie znaleziono budowy o id {dane.budowa_id}.",
+        )
 
     waluta = dane.waluta or klient.domyslna_waluta
     numer = nastepny_numer_oferty(
@@ -124,7 +129,7 @@ def utworz_oferte(db: Session, dane: OfertaCreate) -> Oferta:
         data_waznosci=dane.data_waznosci,
         waluta=waluta,
         kurs_waluty=dane.kurs_waluty,
-        budowa=dane.budowa,
+        budowa_id=dane.budowa_id,
         warunki_handlowe=dane.warunki_handlowe,
         status=StatusOferty.ROBOCZA,
         pozycje=pozycje,
@@ -158,6 +163,11 @@ def aktualizuj_oferte(db: Session, oferta_id: int, dane: OfertaUpdate) -> Oferta
     zmiany = dane.model_dump(exclude_unset=True, exclude={"pozycje"})
     if "klient_id" in zmiany:
         _pobierz_klienta_lub_404(db, zmiany["klient_id"])
+    if zmiany.get("budowa_id") is not None and db.get(Budowa, zmiany["budowa_id"]) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Nie znaleziono budowy o id {zmiany['budowa_id']}.",
+        )
 
     if dane.pozycje is not None and not dane.pozycje:
         raise HTTPException(

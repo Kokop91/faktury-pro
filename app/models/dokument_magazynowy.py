@@ -69,9 +69,10 @@ class DokumentMagazynowy(Base):
     kontrahent_id: Mapped[int | None] = mapped_column(
         ForeignKey("klienci.id"), nullable=True
     )
-    # "Budowa" (nazwa budowy/projektu) - drukowana wylacznie na WZ. "Uwagi"
+    # Budowa (Faza 31 - wczesniej wolny tekst, teraz FK do wlasnego obiektu,
+    # patrz app/models/budowa.py) - drukowana wylacznie na WZ. "Uwagi"
     # (dluzszy, wieloliniowy tekst) - na wszystkich typach dokumentu.
-    budowa: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    budowa_id: Mapped[int | None] = mapped_column(ForeignKey("budowy.id"), nullable=True)
     uwagi: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Faza 29 - PZ wygenerowane z ZDD (jeden klik z przegladem w GUI, mirror
@@ -97,6 +98,7 @@ class DokumentMagazynowy(Base):
         foreign_keys=[faktura_powiazana_id]
     )
     kontrahent: Mapped["Klient | None"] = relationship(foreign_keys=[kontrahent_id])
+    budowa: Mapped["Budowa | None"] = relationship(foreign_keys=[budowa_id])
     zamowienie_zrodlowe: Mapped["ZamowienieDoDostawcy | None"] = relationship(
         back_populates="dokumenty_wygenerowane"
     )

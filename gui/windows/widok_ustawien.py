@@ -103,6 +103,7 @@ class WidokUstawien(ctk.CTkFrame):
         self._zbuduj_karte_status_integracji(wrapper)
         self._zbuduj_karte_email(wrapper)
         self._zbuduj_karte_przypomnien(wrapper)
+        self._zbuduj_karte_wysylki_dokumentow(wrapper)
         self._zbuduj_karte_hasla(wrapper)
         self._zbuduj_karte_o_aplikacji(wrapper)
         self._zbuduj_karte_diagnostyki(wrapper)
@@ -1554,6 +1555,124 @@ class WidokUstawien(ctk.CTkFrame):
         def blad(e: api_client.ApiError) -> None:
             ustaw_tekst_ladowania(self._przycisk_przypomnienia_zapisz, False, "Zapisz ustawienia przypomnień")
             self._banner_przypomnienia.pokaz(e.komunikat)
+
+        uruchom_w_tle(self, zadanie, sukces, blad)
+
+    def _zbuduj_karte_wysylki_dokumentow(self, master) -> None:
+        """Jeden wspolny szablon (Faza 31) dla wysylki mailem faktur/ofert/
+        dokumentow magazynowych/ZDD - mirror _zbuduj_karte_przypomnien powyzej,
+        bez harmonogramu (wysylka jest zawsze reczna, per dokument)."""
+        karta = ctk.CTkFrame(
+            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+        )
+        karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
+
+        ctk.CTkLabel(
+            karta,
+            text="Wysyłka dokumentów mailem",
+            font=styl.NAGLOWEK_2,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+        ).pack(
+            padx=styl.ODSTEP_DUZY,
+            pady=(styl.ODSTEP_DUZY, styl.ODSTEP_SREDNI),
+            anchor="w",
+        )
+
+        wewnatrz = ctk.CTkFrame(karta, fg_color="transparent", width=320)
+        wewnatrz.pack(padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY), fill="x")
+
+        ctk.CTkLabel(
+            wewnatrz,
+            text=(
+                "Jeden wspólny szablon używany przy przycisku „Wyślij mailem” "
+                "na fakturze, ofercie, dokumencie magazynowym i zamówieniu do "
+                "dostawcy - dokument dołączany jest zawsze jako załącznik PDF."
+            ),
+            font=styl.CZCIONKA_DROBNA,
+            text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
+            wraplength=320,
+            justify="left",
+        ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
+
+        self._banner_wysylka_dokumentow = Banner(wewnatrz)
+        self._banner_wysylka_dokumentow.ustaw_geometrie(
+            lambda: self._banner_wysylka_dokumentow.pack(fill="x", pady=(0, styl.ODSTEP_MALY))
+        )
+
+        self._etykieta_pola(wewnatrz, "Temat wiadomości")
+        self._pole_wysylka_szablon_temat = ctk.CTkEntry(
+            wewnatrz, font=styl.CZCIONKA_TRESC,
+            placeholder_text="{typ_dokumentu} {numer_dokumentu} od {nazwa_firmy}",
+        )
+        self._pole_wysylka_szablon_temat.pack(fill="x", pady=(0, styl.ODSTEP_MALY))
+
+        self._etykieta_pola(wewnatrz, "Treść wiadomości")
+        self._pole_wysylka_szablon_tresc = ctk.CTkTextbox(wewnatrz, height=140, font=styl.CZCIONKA_TRESC)
+        self._pole_wysylka_szablon_tresc.pack(fill="x", pady=(0, styl.ODSTEP_MIKRO))
+
+        ctk.CTkLabel(
+            wewnatrz,
+            text=(
+                "Dostępne pola: {typ_dokumentu} {numer_dokumentu} {nazwa_firmy} "
+                "{nazwa_kontrahenta}. Puste pola = użyty zostanie wbudowany "
+                "szablon domyślny."
+            ),
+            font=styl.CZCIONKA_DROBNA,
+            text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
+            wraplength=320,
+            justify="left",
+        ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
+
+        self._przycisk_wysylka_dokumentow_zapisz = ctk.CTkButton(
+            wewnatrz, text="Zapisz szablon wysyłki", fg_color=styl.KOLOR_AKCENT,
+            hover_color=styl.KOLOR_AKCENT_HOVER, command=self._zapisz_szablon_wysylki_dokumentow,
+        )
+        self._przycisk_wysylka_dokumentow_zapisz.pack(fill="x")
+
+        self._wczytaj_szablon_wysylki_dokumentow()
+
+    def _wczytaj_szablon_wysylki_dokumentow(self) -> None:
+        def zadanie():
+            return api_client.pobierz_firme()
+
+        def sukces(firma: dict) -> None:
+            if firma.get("wysylka_dokumentu_szablon_temat"):
+                self._pole_wysylka_szablon_temat.insert(0, firma["wysylka_dokumentu_szablon_temat"])
+            if firma.get("wysylka_dokumentu_szablon_tresc"):
+                self._pole_wysylka_szablon_tresc.insert("1.0", firma["wysylka_dokumentu_szablon_tresc"])
+
+        def blad(e: api_client.ApiError) -> None:
+            if e.status_code != 404:
+                komunikat_bledu(self, e.komunikat)
+
+        uruchom_w_tle(self, zadanie, sukces, blad)
+
+    def _zapisz_szablon_wysylki_dokumentow(self) -> None:
+        self._banner_wysylka_dokumentow.ukryj()
+
+        dane: dict = {
+            "wysylka_dokumentu_szablon_temat": self._pole_wysylka_szablon_temat.get().strip() or None,
+            "wysylka_dokumentu_szablon_tresc": (
+                self._pole_wysylka_szablon_tresc.get("1.0", "end-1c").strip() or None
+            ),
+        }
+
+        ustaw_tekst_ladowania(self._przycisk_wysylka_dokumentow_zapisz, True, "Zapisz szablon wysyłki")
+
+        def zadanie():
+            if not self._firma_istnieje:
+                raise api_client.ApiError(
+                    "Uzupełnij najpierw dane firmy (karta „Dane firmy” powyżej)."
+                )
+            return api_client.aktualizuj_firme(dane)
+
+        def sukces(_wynik) -> None:
+            ustaw_tekst_ladowania(self._przycisk_wysylka_dokumentow_zapisz, False, "Zapisz szablon wysyłki")
+            pokaz_toast(self, "Szablon wysyłki dokumentów zapisany.")
+
+        def blad(e: api_client.ApiError) -> None:
+            ustaw_tekst_ladowania(self._przycisk_wysylka_dokumentow_zapisz, False, "Zapisz szablon wysyłki")
+            self._banner_wysylka_dokumentow.pokaz(e.komunikat)
 
         uruchom_w_tle(self, zadanie, sukces, blad)
 

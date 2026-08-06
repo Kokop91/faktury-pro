@@ -12,8 +12,10 @@ from app.schemas.magazyn import (
     StanMagazynowyOut,
     UtworzenieDokumentuMagazynowegoOut,
 )
+from app.schemas.wysylka_email import WyslijDokumentEmailIn, WyslijEmailOut
 from app.services import magazyn_service
 from app.services import pdf as pdf_service
+from app.services import wysylka_email_dokumentow
 
 router = APIRouter(tags=["magazyn"])
 
@@ -90,6 +92,15 @@ def pobierz_pdf_dokumentu_magazynowego(dokument_id: int, db: Session = Depends(g
         headers={
             "Content-Disposition": f'attachment; filename="dokument_{nazwa_pliku}.pdf"'
         },
+    )
+
+
+@router.post("/dokumenty-magazynowe/{dokument_id}/email/wyslij", response_model=WyslijEmailOut)
+def wyslij_dokument_magazynowy_email(
+    dokument_id: int, dane: WyslijDokumentEmailIn, db: Session = Depends(get_db)
+):
+    return wysylka_email_dokumentow.wyslij_dokument_magazynowy_email(
+        db, dokument_id, dane.adres_do
     )
 
 

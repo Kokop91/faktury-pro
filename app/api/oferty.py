@@ -10,9 +10,11 @@ from app.schemas.oferta import (
     OfertaStatusUpdate,
     OfertaUpdate,
 )
+from app.schemas.wysylka_email import WyslijDokumentEmailIn, WyslijEmailOut
 from app.services import oferty as oferty_service
 from app.services import pdf as pdf_service
 from app.services import platnosci as platnosci_service
+from app.services import wysylka_email_dokumentow
 
 router = APIRouter(prefix="/oferty", tags=["oferty"])
 
@@ -59,6 +61,13 @@ def zmien_status_oferty(
 def wystaw_fakture_z_oferty(oferta_id: int, db: Session = Depends(get_db)):
     faktura = oferty_service.wystaw_fakture_z_oferty(db, oferta_id)
     return platnosci_service.zbuduj_fakture_out(faktura)
+
+
+@router.post("/{oferta_id}/email/wyslij", response_model=WyslijEmailOut)
+def wyslij_oferte_email(
+    oferta_id: int, dane: WyslijDokumentEmailIn, db: Session = Depends(get_db)
+):
+    return wysylka_email_dokumentow.wyslij_oferte_email(db, oferta_id, dane.adres_do)
 
 
 @router.get("/{oferta_id}/pdf")

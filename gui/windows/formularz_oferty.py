@@ -14,6 +14,7 @@ from gui.widgets_pomocnicze import (
 )
 from gui.windows.baza_formularza import OknoFormularza
 from gui.windows.wiersz_pozycji import WierszPozycji
+from gui.windows.wybor_budowy import WyborBudowy
 
 
 class FormularzOferty(OknoFormularza):
@@ -174,10 +175,10 @@ class FormularzOferty(OknoFormularza):
         )
         self._etykieta_kurs_zrodlo.pack(fill="x", pady=(2, 0))
 
-        # Budowa (Faza 29) - opcjonalna nazwa budowy/projektu.
+        # Budowa (Faza 29/31) - opcjonalna.
         self._pole_budowa = self._pole(
             przewijany, 2, 1, "Budowa (opcjonalnie)",
-            lambda m: ctk.CTkEntry(m, font=styl.CZCIONKA_TRESC),
+            lambda m: WyborBudowy(m),
         )
 
         # Warunki handlowe (Faza 29) - dlugi, wieloliniowy tekst, domyslnie
@@ -395,7 +396,7 @@ class FormularzOferty(OknoFormularza):
         self._ostatnia_waluta_pobranego_kursu = oferta["waluta"].upper()
 
         if oferta.get("budowa"):
-            self._pole_budowa.insert(0, oferta["budowa"])
+            self._pole_budowa.ustaw(oferta["budowa_id"], oferta["budowa"]["nazwa"])
         if oferta.get("warunki_handlowe"):
             self._pole_warunki_handlowe.insert("1.0", oferta["warunki_handlowe"])
 
@@ -467,9 +468,9 @@ class FormularzOferty(OknoFormularza):
         }
         if waluta:
             dane["waluta"] = waluta
-        budowa = self._pole_budowa.get().strip()
-        if budowa:
-            dane["budowa"] = budowa
+        budowa_id = self._pole_budowa.pobierz_id()
+        if budowa_id is not None:
+            dane["budowa_id"] = budowa_id
         warunki_handlowe = self._pole_warunki_handlowe.get("1.0", "end").strip()
         if warunki_handlowe:
             dane["warunki_handlowe"] = warunki_handlowe

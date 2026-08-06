@@ -4,6 +4,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.enums import StatusOferty, StawkaVat
+from app.schemas.budowa import BudowaOut
 
 
 class PozycjaOfertyCreate(BaseModel):
@@ -34,8 +35,8 @@ class OfertaCreate(BaseModel):
     data_waznosci: date
     waluta: str | None = Field(default=None, min_length=3, max_length=3)
     kurs_waluty: Decimal = Field(default=Decimal("1"), gt=0)
-    # Faza 29 - patrz komentarz przy modelu Oferta.
-    budowa: str | None = Field(default=None, max_length=255)
+    # Faza 29/31 - patrz komentarz przy modelu Oferta.
+    budowa_id: int | None = None
     warunki_handlowe: str | None = Field(default=None, max_length=5000)
     pozycje: list[PozycjaOfertyCreate] = Field(default_factory=list)
 
@@ -52,7 +53,7 @@ class OfertaUpdate(BaseModel):
     data_waznosci: date | None = None
     waluta: str | None = Field(default=None, min_length=3, max_length=3)
     kurs_waluty: Decimal | None = Field(default=None, gt=0)
-    budowa: str | None = Field(default=None, max_length=255)
+    budowa_id: int | None = None
     warunki_handlowe: str | None = Field(default=None, max_length=5000)
     pozycje: list[PozycjaOfertyCreate] | None = None
 
@@ -71,7 +72,8 @@ class OfertaOut(BaseModel):
     data_waznosci: date
     waluta: str
     kurs_waluty: Decimal
-    budowa: str | None
+    budowa_id: int | None
+    budowa: BudowaOut | None
     warunki_handlowe: str | None
     status: StatusOferty
     status_efektywny: StatusOferty

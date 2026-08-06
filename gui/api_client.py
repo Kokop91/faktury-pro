@@ -841,3 +841,71 @@ def pobierz_historie_zmian(typ_dokumentu: str, dokument_id: int) -> list[dict]:
         TIMEOUT_ODCZYT,
         params={"typ_dokumentu": typ_dokumentu, "dokument_id": dokument_id},
     ).json()
+
+
+# -- budowy (Faza 31) ----------------------------------------------------------
+
+
+def pobierz_budowy(
+    fraza: str | None = None, tylko_aktywne: bool = True, skip: int = 0, limit: int = 50
+) -> list[dict]:
+    parametry = {"tylko_aktywne": tylko_aktywne, "skip": skip, "limit": limit}
+    if fraza:
+        parametry["fraza"] = fraza
+    return _wykonaj("GET", "/budowy", TIMEOUT_ODCZYT, params=parametry).json()
+
+
+def pobierz_budowe(budowa_id: int) -> dict:
+    return _wykonaj("GET", f"/budowy/{budowa_id}", TIMEOUT_ODCZYT).json()
+
+
+def pobierz_podsumowanie_budowy(budowa_id: int) -> dict:
+    return _wykonaj("GET", f"/budowy/{budowa_id}/podsumowanie", TIMEOUT_ODCZYT).json()
+
+
+def utworz_budowe(dane: dict) -> dict:
+    return _wykonaj("POST", "/budowy", TIMEOUT_ZAPIS, json=dane).json()
+
+
+def aktualizuj_budowe(budowa_id: int, dane: dict) -> dict:
+    return _wykonaj("PUT", f"/budowy/{budowa_id}", TIMEOUT_ZAPIS, json=dane).json()
+
+
+def usun_budowe(budowa_id: int) -> None:
+    _wykonaj("DELETE", f"/budowy/{budowa_id}", TIMEOUT_ZAPIS)
+
+
+# -- wysylka dokumentow mailem (Faza 31) ---------------------------------------
+
+
+def wyslij_fakture_email(faktura_id: int, adres_do: str | None = None) -> dict:
+    return _wykonaj(
+        "POST", f"/faktury/{faktura_id}/email/wyslij", TIMEOUT_ZAPIS, json={"adres_do": adres_do}
+    ).json()
+
+
+def wyslij_oferte_email(oferta_id: int, adres_do: str | None = None) -> dict:
+    return _wykonaj(
+        "POST", f"/oferty/{oferta_id}/email/wyslij", TIMEOUT_ZAPIS, json={"adres_do": adres_do}
+    ).json()
+
+
+def wyslij_dokument_magazynowy_email(dokument_id: int, adres_do: str | None = None) -> dict:
+    return _wykonaj(
+        "POST", f"/dokumenty-magazynowe/{dokument_id}/email/wyslij", TIMEOUT_ZAPIS,
+        json={"adres_do": adres_do},
+    ).json()
+
+
+def wyslij_zamowienie_email(zamowienie_id: int, adres_do: str | None = None) -> dict:
+    return _wykonaj(
+        "POST", f"/zamowienia-do-dostawcy/{zamowienie_id}/email/wyslij", TIMEOUT_ZAPIS,
+        json={"adres_do": adres_do},
+    ).json()
+
+
+# -- globalna wyszukiwarka (Faza 31/32) ----------------------------------------
+
+
+def wyszukaj(fraza: str) -> dict:
+    return _wykonaj("GET", "/wyszukiwanie", TIMEOUT_ODCZYT, params={"fraza": fraza}).json()
