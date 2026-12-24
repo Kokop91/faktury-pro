@@ -25,7 +25,7 @@
 ; Wynik: Output/FakturyPro-Setup-{wersja z AppWersja ponizej}.exe
 
 #define AppNazwa "Faktury Pro"
-#define AppWersja "1.3.0"
+#define AppWersja "1.3.1"
 #define AppWydawca "Faktury Pro"
 #define AppExeNazwa "Faktury Pro.exe"
 
@@ -69,6 +69,12 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[InstallDelete]
+; Aktualizacja "na starej wersji" zostawialaby biblioteki, ktorych nowy build juz
+; nie ma, a Python potrafi je zaimportowac jako puste pakiety. _internal to
+; wylacznie pliki programu (dane uzytkownika sa w {localappdata}\FakturyPro).
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 ; Cala zawartosc dist/Faktury Pro/ (GUI + backend + WeasyPrint + matplotlib +

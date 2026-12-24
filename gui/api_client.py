@@ -670,10 +670,26 @@ def testuj_polaczenie_ksef() -> dict:
 TIMEOUT_KSEF_WYSYLKA = 90.0
 
 
+def _wykonaj_ksef(sciezka: str, timeout: float, **kwargs) -> requests.Response:
+    """Przekroczenie czasu po stronie GUI nie przerywa pracy serwera - komunikat
+    musi to mowic, zeby uzytkownik nie uznal wysylki za nieudana."""
+    try:
+        return _wykonaj("POST", sciezka, timeout, **kwargs)
+    except ApiError as e:
+        if not isinstance(e.__cause__, requests.exceptions.Timeout):
+            raise
+        raise ApiError(
+            "Operacja KSeF trwa dłużej niż zwykle i może nadal być w toku. Nie wysyłaj "
+            "ponownie: odczekaj kilka minut, otwórz fakturę jeszcze raz i sprawdź jej status."
+        ) from e
+
+
 def wyslij_fakture_do_ksef(faktura_id: int) -> dict:
-    return _wykonaj(
-        "POST", f"/faktury/{faktura_id}/ksef/wyslij", TIMEOUT_KSEF_WYSYLKA
-    ).json()
+    return _wykonaj_ksef(f"/faktury/{faktura_id}/ksef/wyslij", TIMEOUT_KSEF_WYSYLKA).json()
+
+
+def sprawdz_status_ksef(faktura_id: int) -> dict:
+    return _wykonaj_ksef(f"/faktury/{faktura_id}/ksef/sprawdz-status", TIMEOUT_KSEF_WYSYLKA).json()
 
 
 def pobierz_upo_faktury(faktura_id: int) -> bytes:
@@ -687,8 +703,7 @@ TIMEOUT_KSEF_WYSYLKA_ZBIORCZA = 300.0
 
 
 def wyslij_faktury_zbiorczo(faktura_ids: list[int]) -> list[dict]:
-    return _wykonaj(
-        "POST",
+    return _wykonaj_ksef(
         "/faktury/ksef/wyslij-zbiorczo",
         TIMEOUT_KSEF_WYSYLKA_ZBIORCZA,
         json={"faktura_ids": faktura_ids},

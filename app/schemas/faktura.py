@@ -175,6 +175,7 @@ class FakturaOut(BaseModel):
     status_ksef: StatusKsef
     numer_ksef: str | None
     przyczyna_odrzucenia_ksef: str | None
+    ksef_srodowisko: str | None
     ma_upo: bool
     wymaga_mpp: bool
     pozycje: list[PozycjaFakturyOut]

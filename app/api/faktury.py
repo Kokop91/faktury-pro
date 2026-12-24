@@ -121,6 +121,11 @@ def wyslij_fakture_do_ksef(faktura_id: int, db: Session = Depends(get_db)):
     return ksef_service.wyslij_fakture_do_ksef(db, faktura_id)
 
 
+@router.post("/{faktura_id}/ksef/sprawdz-status", response_model=WyslijKsefOut)
+def sprawdz_status_w_ksef(faktura_id: int, db: Session = Depends(get_db)):
+    return ksef_service.sprawdz_status_w_ksef(db, faktura_id)
+
+
 @router.post("/{faktura_id}/email/wyslij", response_model=WyslijEmailOut)
 def wyslij_fakture_email(
     faktura_id: int, dane: WyslijDokumentEmailIn, db: Session = Depends(get_db)

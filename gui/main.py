@@ -126,6 +126,12 @@ class WatekSerwera:
                 # konfiguruje logging.basicConfig zamiast tego, PRZED startem
                 # tego watku.
                 log_config=None,
+                # Bez "auto": appka nie ma websocketow, a wykrywanie opcjonalnych
+                # bibliotek po samym imporcie lapalo puste resztki folderow po
+                # starszej instalacji (np. _internal/websockets) i serwer nie
+                # startowal.
+                ws="none",
+                http="h11",
             )
         )
         self._watek = threading.Thread(target=self._server.run, daemon=True)

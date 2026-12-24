@@ -14,10 +14,13 @@ from gui.windows.szczegoly_faktury import SzczegolyFaktury
 from gui.windows.tabela import Tabela
 
 # Faktury dla ktorych wysylka zbiorcza ma sens - mirror warunku widocznosci
-# przycisku "Wyslij do KSeF" w gui/windows/szczegoly_faktury.py (nie robocza,
-# jeszcze nie przyjeta przez KSeF).
+# przycisku "Wyslij do KSeF" w gui/windows/szczegoly_faktury.py (nie robocza ani
+# anulowana; KSeF: nie wyslana albo odrzucona).
 def _faktura_wysylalna_do_ksef(wiersz: dict) -> bool:
-    return wiersz["status"] != "robocza" and wiersz["status_ksef"] != "przyjeta"
+    return wiersz["status"] not in ("robocza", "anulowana") and wiersz["status_ksef"] in (
+        "nie_wyslana",
+        "odrzucona",
+    )
 
 KOLUMNY = [
     ("numer", "Numer", 2),

@@ -10,6 +10,7 @@ from app.models.enums import (
     DOZWOLONE_TYPY_DOKUMENTU_KORYGOWANEGO,
     RodzajZdarzeniaHistorii,
     StatusFaktury,
+    StatusKsef,
     StawkaVat,
     TypDokumentu,
     TypDokumentuHistorii,
@@ -354,6 +355,9 @@ def zmien_status_faktury(
     db: Session, faktura_id: int, nowy_status: StatusFaktury
 ) -> Faktura:
     faktura = pobierz_fakture(db, faktura_id)
+    # Blokada wiersza - ta sama, pod ktora ksef_service przejmuje fakture do
+    # wysylki, wiec anulowanie i wysylka nie moga sie minac.
+    db.refresh(faktura, with_for_update=True)
     if nowy_status == faktura.status:
         return faktura
 
@@ -364,6 +368,30 @@ def zmien_status_faktury(
             detail=(
                 f"Nie mozna zmienic statusu z '{faktura.status.value}' "
                 f"na '{nowy_status.value}'."
+            ),
+        )
+
+    if nowy_status == StatusFaktury.ANULOWANA and faktura.status_ksef in (
+        StatusKsef.PRZYJETA,
+        StatusKsef.WYSYLANIE_W_TOKU,
+    ):
+        powod = (
+            "została przyjęta przez KSeF - zamiast anulowania wystaw fakturę korygującą"
+            if faktura.status_ksef == StatusKsef.PRZYJETA
+            else "ma nierozstrzygniętą wysyłkę do KSeF - najpierw sprawdź status KSeF"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Nie można anulować faktury, która {powod}.",
+        )
+
+    # numer_ksef bez statusu "przyjeta" = KSeF odrzucil wysylke jako duplikat.
+    if nowy_status == StatusFaktury.ANULOWANA and faktura.numer_ksef:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Nie można anulować faktury: KSeF zgłosił, że taki dokument już istnieje "
+                f"pod numerem {faktura.numer_ksef}. Sprawdź go w KSeF."
             ),
         )
 

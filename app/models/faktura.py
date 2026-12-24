@@ -72,6 +72,8 @@ class Faktura(Base):
     # KSeF; przyczyna_odrzucenia_ksef - po odrzuceniu. ksef_numer_ref_sesji/
     # _faktury trzymane, zeby dalo sie sprawdzic/dokonczyc status wysylki bez
     # ponownego wysylania calego dokumentu (patrz app/services/ksef_service.py).
+    # Wyjatek: przy odrzuceniu jako duplikat (440) numer_ksef trzyma numer
+    # ORYGINALU z KSeF - numer_ksef przy statusie innym niz przyjeta = duplikat.
     status_ksef: Mapped[StatusKsef] = mapped_column(
         Enum(StatusKsef, name="status_ksef"),
         nullable=False,
@@ -82,6 +84,8 @@ class Faktura(Base):
     przyczyna_odrzucenia_ksef: Mapped[str | None] = mapped_column(Text, nullable=True)
     ksef_numer_ref_sesji: Mapped[str | None] = mapped_column(String(36), nullable=True)
     ksef_numer_ref_faktury: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Srodowisko KSeF ostatniej wysylki; NULL = nie wysylana albo sprzed tego pola.
+    ksef_srodowisko: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     # Faza 21 - obowiazek mechanizmu podzielonej platnosci (art. 105a ust. 1,
     # art. 106e ust. 1 pkt 18a i zalacznik nr 15 ustawy o VAT). Domyslnie

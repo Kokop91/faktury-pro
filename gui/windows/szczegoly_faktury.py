@@ -232,7 +232,12 @@ class SzczegolyFaktury(OknoFormularza):
             ),
         ]
         if faktura.get("numer_ksef"):
-            wiersze_info.append(("Numer KSeF", faktura["numer_ksef"], None))
+            etykieta_numeru = (
+                "Numer KSeF"
+                if faktura["status_ksef"] == "przyjeta"
+                else "Numer KSeF oryginału (duplikat)"
+            )
+            wiersze_info.append((etykieta_numeru, faktura["numer_ksef"], None))
         if faktura.get("przyczyna_korekty"):
             wiersze_info.append(("Przyczyna korekty", faktura["przyczyna_korekty"], None))
         if faktura["status_ksef"] == "odrzucona" and faktura.get("przyczyna_odrzucenia_ksef"):
@@ -408,7 +413,10 @@ class SzczegolyFaktury(OknoFormularza):
                 command=self._edytuj,
             ).pack(side="left")
 
-        if faktura["status"] != "robocza" and faktura["status_ksef"] != "przyjeta":
+        if faktura["status"] not in ("robocza", "anulowana") and faktura["status_ksef"] in (
+            "nie_wyslana",
+            "odrzucona",
+        ):
             self._przycisk_ksef = ctk.CTkButton(
                 pasek_akcji,
                 text=(
@@ -429,6 +437,30 @@ class SzczegolyFaktury(OknoFormularza):
             # KSeF trafi ta wysylka - zeby nigdy nie bylo watpliwosci czy to
             # sandbox czy prawdziwy system rzadowy.
             etykieta_srodowiska_ksef(pasek_akcji, self._srodowisko_ksef).pack(
+                side="right", padx=(styl.ODSTEP_MALY, 0), ipady=2, ipadx=styl.ODSTEP_MALY
+            )
+
+        # Przerwana wysylka albo przyjeta faktura bez UPO - tylko odczyt z KSeF,
+        # nic nie jest wysylane ponownie.
+        if faktura["status_ksef"] == "wysylanie_w_toku" or (
+            faktura["status_ksef"] == "przyjeta" and not faktura.get("ma_upo")
+        ):
+            self._przycisk_status_ksef = ctk.CTkButton(
+                pasek_akcji,
+                text="Sprawdź status KSeF",
+                font=styl.CZCIONKA_TRESC,
+                fg_color="transparent",
+                border_width=1,
+                border_color=styl.KOLOR_OBRAMOWANIE,
+                text_color=styl.KOLOR_TEKST_GLOWNY,
+                hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
+                command=self._sprawdz_status_ksef,
+            )
+            self._przycisk_status_ksef.pack(side="left", padx=(styl.ODSTEP_MALY, 0))
+            # Srodowisko, do ktorego szla ta faktura, nie to z Ustawien.
+            etykieta_srodowiska_ksef(
+                pasek_akcji, faktura.get("ksef_srodowisko") or self._srodowisko_ksef
+            ).pack(
                 side="right", padx=(styl.ODSTEP_MALY, 0), ipady=2, ipadx=styl.ODSTEP_MALY
             )
 
@@ -762,8 +794,21 @@ class SzczegolyFaktury(OknoFormularza):
             self._przycisk_ksef, True, tekst_zwykly, "Wysyłanie do KSeF..."
         )
 
+        self._wykonaj_operacje_ksef(
+            self._przycisk_ksef, tekst_zwykly, api_client.wyslij_fakture_do_ksef
+        )
+
+    def _sprawdz_status_ksef(self) -> None:
+        ustaw_tekst_ladowania(
+            self._przycisk_status_ksef, True, "Sprawdź status KSeF", "Sprawdzanie..."
+        )
+        self._wykonaj_operacje_ksef(
+            self._przycisk_status_ksef, "Sprawdź status KSeF", api_client.sprawdz_status_ksef
+        )
+
+    def _wykonaj_operacje_ksef(self, przycisk, tekst_zwykly: str, operacja) -> None:
         def zadanie():
-            return api_client.wyslij_fakture_do_ksef(self._faktura_id)
+            return operacja(self._faktura_id)
 
         def sukces(wynik: dict) -> None:
             if wynik["powodzenie"]:
@@ -785,7 +830,7 @@ class SzczegolyFaktury(OknoFormularza):
             )
 
         def blad(e: api_client.ApiError) -> None:
-            ustaw_tekst_ladowania(self._przycisk_ksef, False, tekst_zwykly)
+            ustaw_tekst_ladowania(przycisk, False, tekst_zwykly)
             komunikat_bledu(self, e.komunikat)
 
         uruchom_w_tle(self, zadanie, sukces, blad)
