@@ -1,5 +1,5 @@
 {
-  "wersja": "1.3.0",
-  "url_instalatora": "https://github.com/Kokop91/faktury-pro/releases/download/v1.3.0/FakturyPro-Setup-1.3.0.exe",
-  "zmiany": "- Historia zmian (kto, kiedy, co) dla faktur, ofert, dokumentów magazynowych i zamówień do dostawcy\n- Bezpośrednie drukowanie dokumentów przez systemowe okno drukowania Windows\n- \"Budowa\" na WZ i Ofertach jako pełna kartoteka — nowy widok \"Budowy\" z podsumowaniem dokumentów i szacunkową wartością, szybkie dodawanie z formularza\n- Wysyłka faktur, ofert, WZ i zamówień do dostawcy e-mailem z załączonym PDF, konfigurowalny szablon wiadomości\n- Globalna wyszukiwarka (Ctrl+Shift+F) przeszukująca faktury, oferty, dokumenty magazynowe, zamówienia, klientów i budowy"
+  "wersja": "1.3.1",
+  "url_instalatora": "https://github.com/Kokop91/faktury-pro/releases/download/v1.3.1/FakturyPro-Setup-1.3.1.exe",
+  "zmiany": "- Aplikacja zapisuje środowisko KSeF dla faktury i blokuje ponowną wysyłkę, gdy poprzednia nadal trwa.\n- Faktury rozpoznanej przez KSeF jako duplikat z numerem oryginału nie można anulować.\n- Naprawiono uruchamianie aplikacji po aktualizacji.\n- Przed aktualizacją wykonaj kopię zapasową. Po otwarciu bazy w 1.3.1 wersja 1.3.0 jej nie otworzy; powrót wymaga przywrócenia kopii sprzed aktualizacji."
 }
