@@ -35,7 +35,7 @@ class PasekGorny(ctk.CTkFrame):
     z naglowkami sekcji)."""
 
     def __init__(self, master, on_otworz_wynik: Callable[[str, dict], None]):
-        super().__init__(master, fg_color=styl.KOLOR_KARTA, corner_radius=0)
+        super().__init__(master, fg_color=styl.KOLOR_TLO, corner_radius=0)
         self._on_otworz_wynik = on_otworz_wynik
         self._popup: ctk.CTkToplevel | None = None
 

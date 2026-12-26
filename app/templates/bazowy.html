@@ -94,7 +94,7 @@
         <tr>
             <td>{{ loop.index }}</td>
             <td>{{ pozycja.nazwa }}</td>
-            <td>{{ pozycja.ilosc }}</td>
+            <td>{{ pozycja.ilosc | ilosc }}</td>
             <td>{{ pozycja.jednostka_miary }}</td>
             <td>{{ pozycja.cena_netto_grosze | grosze_na_zlote }}</td>
             {% if pokaz_kolumny_vat %}<td>{{ pozycja.stawka_vat | etykieta_stawki_vat }}</td>{% endif %}
@@ -137,6 +137,14 @@
 <section class="rozliczenie-zaliczki">
     <p>Wpłacona zaliczka: {{ zaliczka_wplacona_grosze | grosze_na_zlote }} {{ faktura.waluta }}</p>
     <p>Pozostało do zapłaty: {{ pozostalo_do_zaplaty_grosze | grosze_na_zlote }} {{ faktura.waluta }}</p>
+</section>
+{% endif %}
+
+{% if ksef_numer %}
+<section class="ksef">
+    {% if ksef_qr_uri %}<a href="{{ ksef_link }}"><img class="ksef-qr" src="{{ ksef_qr_uri }}" alt="Kod QR KSeF"></a>{% endif %}
+    <p>Numer KSeF: {{ ksef_numer }}</p>
+    {% if ksef_testowe %}<p>Środowisko testowe KSeF</p>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

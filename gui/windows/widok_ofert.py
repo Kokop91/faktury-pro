@@ -3,6 +3,7 @@ import customtkinter as ctk
 from gui import api_client, formatowanie, ikony, nastawienia, styl
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.formularz_oferty import FormularzOferty
 from gui.windows.szczegoly_oferty import SzczegolyOferty
 from gui.windows.tabela import Tabela
@@ -87,9 +88,6 @@ class WidokOfert(ctk.CTkFrame):
             values=self._etykiety_statusow,
             variable=self._filtr_var,
             command=lambda _wartosc: self._na_zmiane_filtra(),
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=0, column=3, padx=(0, styl.ODSTEP_SREDNI))
 
         ctk.CTkButton(
@@ -109,7 +107,7 @@ class WidokOfert(ctk.CTkFrame):
         )
         self._tabela = Tabela(
             self,
-            kolumny=KOLUMNY,
+            kolumny=KOLUMNY, kolumna_skracana="klient",
             on_wiersz_kliknij=self._otworz_szczegoly,
             sortowalne=True,
             sortowanie_poczatkowe=sortowanie_poczatkowe,
@@ -210,14 +208,16 @@ class WidokOfert(ctk.CTkFrame):
             oferty, formatery=formatery, kolory=kolory, klucze_sortowania=klucze_sortowania
         )
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
         nazwa_klienta = self._klienci_wg_id.get(wiersz["klient_id"])
-        SzczegolyOferty(
+        return SzczegolyOferty(
             self,
             oferta_id=wiersz["id"],
             nazwa_klienta=nazwa_klienta,
             on_zmiana=self.odswiez,
         )
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzOferty(self, on_zapisano=self.odswiez)
+        return FormularzOferty(self, on_zapisano=self.odswiez)

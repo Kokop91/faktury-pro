@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, Enum, ForeignKey, Numeric, String, Text
+from sqlalchemy import Boolean, Date, Enum, ForeignKey, LargeBinary, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -81,6 +81,8 @@ class Faktura(Base):
     )
     numer_ksef: Mapped[str | None] = mapped_column(String(37), nullable=True)
     upo_xml: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Bajty XML ostatniej wysylki (albo pobrane z KSeF) - zrodlo skrotu w kodzie QR.
+    ksef_xml: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     przyczyna_odrzucenia_ksef: Mapped[str | None] = mapped_column(Text, nullable=True)
     ksef_numer_ref_sesji: Mapped[str | None] = mapped_column(String(36), nullable=True)
     ksef_numer_ref_faktury: Mapped[str | None] = mapped_column(String(36), nullable=True)

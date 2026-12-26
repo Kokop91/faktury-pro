@@ -141,9 +141,6 @@ class FormularzPzZZamowienia(OknoFormularza):
                 m,
                 values=etykiety_magazynow or ["Brak magazynów"],
                 variable=self._var_docelowy,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
             ),
         )
         wiersz += 1
@@ -157,7 +154,7 @@ class FormularzPzZZamowienia(OknoFormularza):
 
         if pominiete_nazwy:
             ramka_pominiete = ctk.CTkFrame(
-                przewijany, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+                przewijany, **styl.KARTA
             )
             ramka_pominiete.grid(
                 row=wiersz, column=0, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
@@ -229,7 +226,7 @@ class FormularzPzZZamowienia(OknoFormularza):
         for pozycja, produkt in dopasowane:
             self._dodaj_wiersz_pozycji(
                 produkt_wybrany=f"{produkt['nazwa']} ({produkt['jednostka_miary']})",
-                ilosc_poczatkowa=str(pozycja["ilosc"]),
+                ilosc_poczatkowa=formatowanie.formatuj_ilosc(pozycja["ilosc"]),
                 cena_zakupu_poczatkowa_grosze=pozycja.get("cena_netto_grosze"),
             )
         self.zapamietaj_stan_poczatkowy()

@@ -5,6 +5,7 @@ from tkinter import filedialog
 import customtkinter as ctk
 
 from gui import api_client, styl
+from gui.geometria import PrzewijanaTresc
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu, potwierdz, ustaw_tekst_ladowania
 from gui.windows.dialog_gotowosci_jpk import DialogGotowosciJPK
@@ -33,9 +34,15 @@ class PanelRaportuJPK(ctk.CTkFrame):
     def __init__(self, master):
         super().__init__(master, fg_color="transparent")
         self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
+
+        # Przy skali 200% formularz nie miesci sie w zakladce - przewija sie.
+        przewijany = PrzewijanaTresc(self)
+        przewijany.grid(row=0, column=0, sticky="nsew")
+        przewijany.grid_columnconfigure(0, weight=1)
 
         karta = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            przewijany, **styl.KARTA
         )
         karta.grid(row=0, column=0, sticky="new", padx=styl.ODSTEP_MALY, pady=styl.ODSTEP_MALY)
         karta.grid_columnconfigure((0, 1, 2), weight=1)
@@ -47,7 +54,7 @@ class PanelRaportuJPK(ctk.CTkFrame):
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=0, column=0, columnspan=3, sticky="w", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_DUZY, styl.ODSTEP_MALY))
 
-        ctk.CTkLabel(
+        self._etykieta_uwagi = ctk.CTkLabel(
             karta,
             text=(
                 "Uwaga: appka nie prowadzi ewidencji zakupów/kosztów, więc plik nie "
@@ -59,8 +66,9 @@ class PanelRaportuJPK(ctk.CTkFrame):
             text_color=styl.KOLOR_OSTRZEZENIE,
             anchor="w",
             justify="left",
-            wraplength=700,
-        ).grid(row=1, column=0, columnspan=3, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_SREDNI))
+            wraplength=400,
+        )
+        self._etykieta_uwagi.grid(row=1, column=0, columnspan=3, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_SREDNI))
 
         rok_biezacy = datetime.now().year
         lata = [str(r) for r in range(rok_biezacy - 3, rok_biezacy + 2)]
@@ -71,7 +79,6 @@ class PanelRaportuJPK(ctk.CTkFrame):
         self._var_rok = ctk.StringVar(value=str(rok_biezacy))
         ctk.CTkOptionMenu(
             karta, values=lata, variable=self._var_rok,
-            fg_color=styl.KOLOR_AKCENT, button_color=styl.KOLOR_AKCENT, button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=3, column=0, sticky="ew", padx=(styl.ODSTEP_DUZY, styl.ODSTEP_MALY), pady=(0, styl.ODSTEP_SREDNI))
 
         ctk.CTkLabel(
@@ -80,22 +87,21 @@ class PanelRaportuJPK(ctk.CTkFrame):
         self._var_miesiac = ctk.StringVar(value=MIESIACE[datetime.now().month - 1])
         ctk.CTkOptionMenu(
             karta, values=MIESIACE, variable=self._var_miesiac, command=lambda _w: self._odswiez_info(),
-            fg_color=styl.KOLOR_AKCENT, button_color=styl.KOLOR_AKCENT, button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=3, column=1, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI))
 
         ctk.CTkLabel(
             karta, text="Rodzaj rozliczenia:", font=styl.CZCIONKA_ETYKIETA, text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
-        ).grid(row=2, column=2, sticky="w")
+        ).grid(row=4, column=0, columnspan=3, sticky="w", padx=styl.ODSTEP_DUZY)
         self._var_wariant = ctk.StringVar(value="Miesięczny (JPK_V7M)")
         ctk.CTkOptionMenu(
             karta, values=list(WARIANTY.keys()), variable=self._var_wariant, command=lambda _w: self._odswiez_info(),
-            fg_color=styl.KOLOR_AKCENT, button_color=styl.KOLOR_AKCENT, button_hover_color=styl.KOLOR_AKCENT_HOVER,
-        ).grid(row=3, column=2, sticky="ew", padx=(styl.ODSTEP_MALY, styl.ODSTEP_DUZY), pady=(0, styl.ODSTEP_SREDNI))
+        ).grid(row=5, column=0, columnspan=2, sticky="ew", padx=(styl.ODSTEP_DUZY, styl.ODSTEP_MALY), pady=(0, styl.ODSTEP_SREDNI))
 
         self._etykieta_info = ctk.CTkLabel(
             karta, text="", font=styl.CZCIONKA_DROBNA, text_color=styl.KOLOR_TEKST_DRUGORZEDNY, anchor="w",
+            justify="left", wraplength=400,
         )
-        self._etykieta_info.grid(row=4, column=0, columnspan=3, sticky="w", padx=styl.ODSTEP_DUZY)
+        self._etykieta_info.grid(row=6, column=0, columnspan=3, sticky="w", padx=styl.ODSTEP_DUZY)
 
         self._przycisk_generuj = ctk.CTkButton(
             karta,
@@ -106,10 +112,18 @@ class PanelRaportuJPK(ctk.CTkFrame):
             command=self._na_generuj,
         )
         self._przycisk_generuj.grid(
-            row=5, column=0, columnspan=3, sticky="w", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_SREDNI, styl.ODSTEP_DUZY)
+            row=7, column=0, columnspan=3, sticky="w", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_SREDNI, styl.ODSTEP_DUZY)
         )
 
         self._odswiez_info()
+        karta.bind("<Configure>", self._zawin_napisy, add="+")
+
+    def _zawin_napisy(self, zdarzenie) -> None:
+        skala = self._etykieta_uwagi._get_widget_scaling()
+        szerokosc = max(200, int(zdarzenie.width / skala) - 2 * styl.ODSTEP_DUZY - styl.ODSTEP_SREDNI)
+        for etykieta in (self._etykieta_uwagi, self._etykieta_info):
+            if etykieta.cget("wraplength") != szerokosc:
+                etykieta.configure(wraplength=szerokosc)
 
     def odswiez(self) -> None:
         self._odswiez_info()

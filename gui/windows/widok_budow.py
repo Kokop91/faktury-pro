@@ -3,6 +3,7 @@ import customtkinter as ctk
 from gui import api_client, formatowanie, ikony, nastawienia, styl
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import debounce_wyszukiwania, komunikat_bledu, ustaw_tekst_ladowania
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.formularz_budowy import FormularzBudowy
 from gui.windows.szczegoly_budowy import SzczegolyBudowy
 from gui.windows.tabela import Tabela
@@ -64,7 +65,7 @@ class WidokBudowy(ctk.CTkFrame):
         )
         self._tabela = Tabela(
             self,
-            kolumny=KOLUMNY,
+            kolumny=KOLUMNY, kolumna_skracana="nazwa",
             on_wiersz_kliknij=self._otworz_szczegoly,
             sortowalne=True,
             sortowanie_poczatkowe=sortowanie_poczatkowe,
@@ -148,8 +149,10 @@ class WidokBudowy(ctk.CTkFrame):
             },
         )
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzBudowy(self, on_zapisano=lambda _b: self.odswiez())
+        return FormularzBudowy(self, on_zapisano=lambda _b: self.odswiez())
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
-        SzczegolyBudowy(self, budowa_id=wiersz["id"], on_zmiana=self.odswiez)
+        return SzczegolyBudowy(self, budowa_id=wiersz["id"], on_zmiana=self.odswiez)

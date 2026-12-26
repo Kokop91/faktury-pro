@@ -64,7 +64,7 @@ class WidokRentownosci(ctk.CTkFrame):
 
         # -- selektor okresu --------------------------------------------------
         karta_okresu = ctk.CTkFrame(
-            przewijany, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            przewijany, **styl.KARTA
         )
         karta_okresu.grid(row=0, column=0, sticky="ew", pady=(0, styl.ODSTEP_SREDNI))
         karta_okresu.grid_columnconfigure((0, 1, 2), weight=1)
@@ -78,7 +78,6 @@ class WidokRentownosci(ctk.CTkFrame):
         self._var_rok = ctk.StringVar(value=str(rok_biezacy))
         ctk.CTkOptionMenu(
             karta_okresu, values=lata, variable=self._var_rok, command=lambda _w: self.odswiez(),
-            fg_color=styl.KOLOR_AKCENT, button_color=styl.KOLOR_AKCENT, button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=1, column=0, sticky="ew", padx=(styl.ODSTEP_DUZY, styl.ODSTEP_MALY), pady=(0, styl.ODSTEP_DUZY))
 
         ctk.CTkLabel(
@@ -87,7 +86,6 @@ class WidokRentownosci(ctk.CTkFrame):
         self._var_miesiac = ctk.StringVar(value=MIESIACE[datetime.now().month - 1])
         self._menu_miesiac = ctk.CTkOptionMenu(
             karta_okresu, values=MIESIACE, variable=self._var_miesiac, command=lambda _w: self.odswiez(),
-            fg_color=styl.KOLOR_AKCENT, button_color=styl.KOLOR_AKCENT, button_hover_color=styl.KOLOR_AKCENT_HOVER,
         )
         self._menu_miesiac.grid(row=1, column=1, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_DUZY))
 
@@ -98,12 +96,11 @@ class WidokRentownosci(ctk.CTkFrame):
         ctk.CTkOptionMenu(
             karta_okresu, values=list(WARIANTY.keys()), variable=self._var_wariant,
             command=lambda _w: self._na_zmiane_wariantu(),
-            fg_color=styl.KOLOR_AKCENT, button_color=styl.KOLOR_AKCENT, button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=1, column=2, sticky="ew", padx=(styl.ODSTEP_MALY, styl.ODSTEP_DUZY), pady=(0, styl.ODSTEP_DUZY))
 
         # -- karta marzy --------------------------------------------------
         self._karta_marzy = ctk.CTkFrame(
-            przewijany, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            przewijany, **styl.KARTA
         )
         self._karta_marzy.grid(row=1, column=0, sticky="ew", pady=(0, styl.ODSTEP_SREDNI))
 
@@ -111,16 +108,24 @@ class WidokRentownosci(ctk.CTkFrame):
         ctk.CTkLabel(
             przewijany, text="Spodziewane wpływy", font=styl.NAGLOWEK_2, text_color=styl.KOLOR_TEKST_GLOWNY, anchor="w",
         ).grid(row=2, column=0, sticky="w", pady=(0, styl.ODSTEP_MALY))
-        ctk.CTkLabel(
+        opis_prognozy = ctk.CTkLabel(
             przewijany,
             text=(
-                "Prognoza na podstawie nieopłaconych faktur — „wg terminu umownego” zaklada "
-                "zaplate dokladnie w terminie platnosci; „skorygowana” uwzglednia sredni "
-                "historyczny czas platnosci danego klienta."
+                "Prognoza na podstawie nieopłaconych faktur — „wg terminu umownego” zakłada "
+                "zapłatę dokładnie w terminie płatności; „skorygowana” uwzględnia średni "
+                "historyczny czas płatności danego klienta."
             ),
             font=styl.CZCIONKA_DROBNA, text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
-            anchor="w", justify="left", wraplength=900,
-        ).grid(row=3, column=0, sticky="w", pady=(0, styl.ODSTEP_MALY))
+            anchor="w", justify="left", wraplength=600,
+        )
+        opis_prognozy.grid(row=3, column=0, sticky="ew", pady=(0, styl.ODSTEP_MALY))
+        przewijany.bind(
+            "<Configure>",
+            lambda z: opis_prognozy.configure(
+                wraplength=max(200, int(z.width / opis_prognozy._get_widget_scaling()) - styl.ODSTEP_SREDNI)
+            ),
+            add="+",
+        )
 
         self._tabela_kubelkow = Tabela(przewijany, kolumny=KOLUMNY_KUBELKOW, height=110)
         self._tabela_kubelkow.grid(row=4, column=0, sticky="ew", pady=(0, styl.ODSTEP_SREDNI))
@@ -130,7 +135,7 @@ class WidokRentownosci(ctk.CTkFrame):
             text_color=styl.KOLOR_TEKST_GLOWNY, anchor="w",
         ).grid(row=5, column=0, sticky="w", pady=(0, styl.ODSTEP_MALY))
         self._tabela_szczegolow_prognozy = Tabela(
-            przewijany, kolumny=KOLUMNY_SZCZEGOLOW_PROGNOZY, sortowalne=True, height=220
+            przewijany, kolumny=KOLUMNY_SZCZEGOLOW_PROGNOZY, kolumna_skracana="klient_nazwa", sortowalne=True, height=220
         )
         self._tabela_szczegolow_prognozy.grid(row=6, column=0, sticky="ew", pady=(0, styl.ODSTEP_SREDNI))
 
@@ -149,7 +154,7 @@ class WidokRentownosci(ctk.CTkFrame):
             anchor="w", justify="left", wraplength=900,
         ).grid(row=8, column=0, sticky="w", pady=(0, styl.ODSTEP_MALY))
         self._tabela_produktow = Tabela(
-            przewijany, kolumny=KOLUMNY_PRODUKTOW, sortowalne=True, height=260
+            przewijany, kolumny=KOLUMNY_PRODUKTOW, kolumna_skracana="nazwa", sortowalne=True, height=260
         )
         self._tabela_produktow.grid(row=9, column=0, sticky="ew")
 
@@ -203,7 +208,7 @@ class WidokRentownosci(ctk.CTkFrame):
                 ),
                 font=styl.CZCIONKA_DROBNA,
                 text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
-                wraplength=800,
+                wraplength=520,
                 justify="left",
                 anchor="w",
             ).pack(anchor="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY))

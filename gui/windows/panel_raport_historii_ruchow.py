@@ -58,9 +58,6 @@ class PanelRaportHistoriiRuchow(ctk.CTkFrame):
             pasek_naglowka,
             values=[WSZYSTKIE_MAGAZYNY],
             variable=self._var_magazyn,
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         )
         self._menu_magazyn.pack(side="left", padx=(0, styl.ODSTEP_SREDNI))
 
@@ -112,7 +109,7 @@ class PanelRaportHistoriiRuchow(ctk.CTkFrame):
             command=self._eksportuj,
         ).pack(side="right")
 
-        self._tabela = Tabela(self, kolumny=KOLUMNY)
+        self._tabela = Tabela(self, kolumny=KOLUMNY, kolumna_skracana="produkt_nazwa")
         self._tabela.grid(row=1, column=0, sticky="nsew")
 
     def odswiez(self) -> None:

@@ -105,7 +105,7 @@ class WyborBudowy(ctk.CTkFrame):
             ctk.CTkButton(
                 ramka, text=f"+ Dodaj budowę „{fraza}”", anchor="w", font=styl.CZCIONKA_TRESC,
                 fg_color="transparent", hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
-                text_color=styl.KOLOR_AKCENT, height=_WYSOKOSC_WIERSZA,
+                text_color=styl.KOLOR_LINK, height=_WYSOKOSC_WIERSZA,
                 command=self._dodaj_nowa,
             ).pack(fill="x", padx=2, pady=1)
 

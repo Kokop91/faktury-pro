@@ -176,7 +176,10 @@ class FakturaOut(BaseModel):
     numer_ksef: str | None
     przyczyna_odrzucenia_ksef: str | None
     ksef_srodowisko: str | None
+    # Serwer wlasnie wysyla/sprawdza te fakture (albo ma ja w paczce).
+    ksef_w_trakcie: bool = False
     ma_upo: bool
+    ma_xml_ksef: bool = False
     wymaga_mpp: bool
     pozycje: list[PozycjaFakturyOut]
     suma_netto_grosze: int

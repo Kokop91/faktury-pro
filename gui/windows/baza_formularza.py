@@ -1,13 +1,43 @@
 import tkinter as tk
+from functools import wraps
 from typing import Callable
 
 import customtkinter as ctk
 
 from gui import styl
+from gui.geometria import DopasowaneDoEkranu
 from gui.ikona_okna import ustaw_ikone
 
 
-class OknoDialogu(ctk.CTkToplevel):
+_otwieranie_okna = False
+
+
+def jedno_okno(metoda):
+    """Dla metod otwierajacych modalne okno (metoda ma je zwrocic): szybki
+    dwuklik nie tworzy drugiego. CTkToplevel przetwarza zdarzenia juz w
+    konstruktorze (przed grab_set), stad osobna blokada na czas budowania."""
+
+    @wraps(metoda)
+    def opakowana(self, *args, **kwargs):
+        global _otwieranie_okna
+        okno = getattr(self, "_otwarte_okno", None)
+        if _otwieranie_okna:
+            return okno
+        if okno is not None and okno.winfo_exists():
+            okno.lift()
+            okno.focus_set()
+            return okno
+        _otwieranie_okna = True
+        try:
+            self._otwarte_okno = metoda(self, *args, **kwargs)
+        finally:
+            _otwieranie_okna = False
+        return self._otwarte_okno
+
+    return opakowana
+
+
+class OknoDialogu(DopasowaneDoEkranu, ctk.CTkToplevel):
     """Wspolna baza dla WSZYSTKICH modalnych okien Toplevel w aplikacji
     (Faza 16C, rozszerzone przy audycie spojnosci wizualnej) - ujednolica
     tlo wg tokenow motywu (16A), transient/grab_set, zamykanie klawiszem Esc

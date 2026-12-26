@@ -9,18 +9,16 @@ from gui.widgets_pomocnicze import (
     potwierdz,
     ustaw_tekst_ladowania,
 )
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.formularz_faktury import FormularzFaktury
-from gui.windows.szczegoly_faktury import SzczegolyFaktury
+from gui.windows.szczegoly_faktury import SzczegolyFaktury, akcje_ksef
 from gui.windows.tabela import Tabela
 
 # Faktury dla ktorych wysylka zbiorcza ma sens - mirror warunku widocznosci
 # przycisku "Wyslij do KSeF" w gui/windows/szczegoly_faktury.py (nie robocza ani
 # anulowana; KSeF: nie wyslana albo odrzucona).
 def _faktura_wysylalna_do_ksef(wiersz: dict) -> bool:
-    return wiersz["status"] not in ("robocza", "anulowana") and wiersz["status_ksef"] in (
-        "nie_wyslana",
-        "odrzucona",
-    )
+    return akcje_ksef(wiersz)[0]
 
 KOLUMNY = [
     ("numer", "Numer", 2),
@@ -53,7 +51,11 @@ class WidokFaktur(ctk.CTkFrame):
         self._klienci_wg_id: dict[int, str] = {}
         self._ostatnie_faktury: list[dict] = []
         self._ma_wiecej_faktur = False
+        self._wyswietlone_id: list[int] = []
         self._srodowisko_ksef = "testowe"
+        # Od klikniecia "Wyslij zaznaczone" do wyniku - zaznaczanie i
+        # odswiezanie listy nie moga w tym czasie odblokowac przycisku.
+        self._paczka_w_toku = False
         self._etykiety_statusow = ["Wszystkie"] + list(
             formatowanie.ETYKIETY_STATUSU.values()
         )
@@ -85,7 +87,7 @@ class WidokFaktur(ctk.CTkFrame):
             placeholder_text="Szukaj po numerze lub kliencie...",
         )
         self._pole_szukaj.grid(row=0, column=1, padx=(0, styl.ODSTEP_SREDNI))
-        self._pole_szukaj.bind("<KeyRelease>", lambda _z: self._odswiez_tabele())
+        self._pole_szukaj.bind("<KeyRelease>", lambda _z: self._na_wpisanie_frazy())
 
         ctk.CTkLabel(
             pasek_naglowka,
@@ -106,9 +108,6 @@ class WidokFaktur(ctk.CTkFrame):
             values=self._etykiety_statusow,
             variable=self._filtr_var,
             command=lambda _wartosc: self._na_zmiane_filtra(),
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=0, column=3, padx=(0, styl.ODSTEP_SREDNI))
 
         ctk.CTkButton(
@@ -163,7 +162,7 @@ class WidokFaktur(ctk.CTkFrame):
         )
         self._tabela = Tabela(
             self,
-            kolumny=KOLUMNY,
+            kolumny=KOLUMNY, kolumna_skracana="klient",
             on_wiersz_kliknij=self._otworz_szczegoly,
             sortowalne=True,
             sortowanie_poczatkowe=sortowanie_poczatkowe,
@@ -281,9 +280,22 @@ class WidokFaktur(ctk.CTkFrame):
     def _na_zmiane_zaznaczenia(self) -> None:
         liczba = len(self._tabela.pobierz_zaznaczone_id())
         self._etykieta_zaznaczonych.configure(text=f"Zaznaczono: {liczba}")
-        self._przycisk_wyslij_zbiorczo.configure(state="normal" if liczba else "disabled")
+        self._przycisk_wyslij_zbiorczo.configure(
+            state="normal" if liczba and not self._paczka_w_toku else "disabled"
+        )
 
-    def _odswiez_tabele(self) -> None:
+    def _zakoncz_paczke(self) -> None:
+        self._paczka_w_toku = False
+        ustaw_tekst_ladowania(self._przycisk_wyslij_zbiorczo, False, "Wyślij zaznaczone do KSeF")
+        self._na_zmiane_zaznaczenia()
+
+    def _na_wpisanie_frazy(self) -> None:
+        # Strzalki, Shift czy kolejna litera bez wplywu na wynik nie musza
+        # przebudowywac setek widgetow.
+        if [f["id"] for f in self._przefiltrowane()] != self._wyswietlone_id:
+            self._odswiez_tabele()
+
+    def _przefiltrowane(self) -> list[dict]:
         szukana_fraza = self._pole_szukaj.get().strip().lower()
         if szukana_fraza:
             faktury = [
@@ -295,7 +307,11 @@ class WidokFaktur(ctk.CTkFrame):
             ]
         else:
             faktury = self._ostatnie_faktury
+        return faktury
 
+    def _odswiez_tabele(self) -> None:
+        faktury = self._przefiltrowane()
+        self._wyswietlone_id = [f["id"] for f in faktury]
         formatery = {
             "klient": lambda w: self._klienci_wg_id.get(
                 w["klient_id"], f"#{w['klient_id']}"
@@ -309,7 +325,11 @@ class WidokFaktur(ctk.CTkFrame):
             "status": lambda w: formatowanie.formatuj_status(
                 w["status_efektywny"]
             ),
-            "status_ksef": lambda w: formatowanie.formatuj_status_ksef(w["status_ksef"]),
+            "status_ksef": lambda w: (
+                "Operacja w toku"
+                if w.get("ksef_w_trakcie")
+                else formatowanie.formatuj_status_ksef(w["status_ksef"])
+            ),
         }
         kolory = {
             "status": lambda w: formatowanie.kolor_statusu(w["status_efektywny"]),
@@ -325,22 +345,28 @@ class WidokFaktur(ctk.CTkFrame):
             faktury, formatery=formatery, kolory=kolory, klucze_sortowania=klucze_sortowania
         )
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
         nazwa_klienta = self._klienci_wg_id.get(wiersz["klient_id"])
-        SzczegolyFaktury(
+        return SzczegolyFaktury(
             self,
             faktura_id=wiersz["id"],
             nazwa_klienta=nazwa_klienta,
             on_zmiana=self.odswiez,
         )
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzFaktury(self, on_zapisano=self.odswiez)
+        return FormularzFaktury(self, on_zapisano=self.odswiez)
 
     def _wyslij_zaznaczone_do_ksef(self) -> None:
         zaznaczone_id = self._tabela.pobierz_zaznaczone_id()
-        if not zaznaczone_id:
+        if not zaznaczone_id or self._paczka_w_toku:
             return
+        # Blokada juz teraz, przed odczytem srodowiska - inaczej drugie
+        # klikniecie uruchomiloby druga paczke.
+        self._paczka_w_toku = True
+        self._przycisk_wyslij_zbiorczo.configure(state="disabled")
 
         # Bezpieczenstwo (Faza 12D): odczytaj srodowisko na nowo TERAZ, tuz
         # przed wysylka, zamiast ufac wartosci zaladowanej przy ostatnim
@@ -362,10 +388,12 @@ class WidokFaktur(ctk.CTkFrame):
                 tekst_tak="Wyślij do produkcji",
                 niebezpieczne=True,
             ):
+                self._zakoncz_paczke()
                 return
             self._wyslij_zaznaczone_do_ksef_faktycznie(zaznaczone_id)
 
         def blad_sprawdz(e: api_client.ApiError) -> None:
+            self._zakoncz_paczke()
             komunikat_bledu(self, e.komunikat)
 
         uruchom_w_tle(self, zadanie_sprawdz, sukces_sprawdz, blad_sprawdz)
@@ -379,7 +407,8 @@ class WidokFaktur(ctk.CTkFrame):
             return api_client.wyslij_faktury_zbiorczo(zaznaczone_id)
 
         def sukces(wyniki: list[dict]) -> None:
-            ustaw_tekst_ladowania(self._przycisk_wyslij_zbiorczo, False, "Wyślij zaznaczone do KSeF")
+            self._tabela.wyczysc_zaznaczenie()
+            self._zakoncz_paczke()
             liczba_ok = sum(1 for w in wyniki if w["powodzenie"])
             liczba_wszystkich = len(wyniki)
             if liczba_ok == liczba_wszystkich:
@@ -394,12 +423,14 @@ class WidokFaktur(ctk.CTkFrame):
                     f"Wysłano pomyślnie {liczba_ok} z {liczba_wszystkich} faktur.\n\n"
                     f"Nieudane:\n{szczegoly}",
                 )
-            self._tabela.wyczysc_zaznaczenie()
-            self._na_zmiane_zaznaczenia()
             self.odswiez()
 
         def blad(e: api_client.ApiError) -> None:
-            ustaw_tekst_ladowania(self._przycisk_wyslij_zbiorczo, False, "Wyślij zaznaczone do KSeF")
+            # Po przekroczeniu czasu serwer moze nadal wysylac paczke: czyscimy
+            # zaznaczenie i pokazujemy swieze statusy zamiast starej listy.
+            self._tabela.wyczysc_zaznaczenie()
+            self._zakoncz_paczke()
             komunikat_bledu(self, e.komunikat)
+            self.odswiez()
 
         uruchom_w_tle(self, zadanie, sukces, blad)

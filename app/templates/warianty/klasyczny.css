@@ -302,3 +302,18 @@ table.podsumowanie-vat thead th {
     margin: 0;
     white-space: pre-line;
 }
+
+.ksef {
+    margin-top: 12pt;
+    page-break-inside: avoid;
+}
+
+.ksef p {
+    margin: 2pt 0;
+    font-size: 8pt;
+}
+
+.ksef-qr {
+    width: 32mm;
+    height: 32mm;
+}

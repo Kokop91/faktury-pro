@@ -5,6 +5,7 @@ import customtkinter as ctk
 
 from gui import api_client, formatowanie, styl
 from gui.watki import uruchom_w_tle
+from gui.geometria import uklad_szczegolow, zawijaj_pasek
 from gui.widgets_pomocnicze import (
     Banner,
     komunikat_bledu,
@@ -27,7 +28,7 @@ KOLUMNY_HISTORII = [
 class _WierszLiczenia(ctk.CTkFrame):
     def __init__(self, master, pozycja: dict, edytowalny: bool):
         super().__init__(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         self.produkt_id = pozycja["produkt_id"]
         self.produkt_nazwa = pozycja["produkt_nazwa"]
@@ -150,12 +151,12 @@ class SzczegolyInwentaryzacji(OknoFormularza):
         uruchom_w_tle(self, zadanie, sukces, blad)
 
     def _zbuduj_widok(self, inwentaryzacja: dict, magazyny_wg_id: dict[int, str]) -> None:
+        tresc, stopka = uklad_szczegolow(self)
         edytowalny = inwentaryzacja["status"] == "w_trakcie"
 
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(3, weight=1)
+        tresc.grid_rowconfigure(3, weight=1)
 
-        self._banner = Banner(self)
+        self._banner = Banner(tresc)
         self._banner.ustaw_geometrie(
             lambda: self._banner.grid(
                 row=0, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_DUZY, 0)
@@ -163,7 +164,7 @@ class SzczegolyInwentaryzacji(OknoFormularza):
         )
 
         naglowek = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         naglowek.grid(
             row=1, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY
@@ -216,9 +217,9 @@ class SzczegolyInwentaryzacji(OknoFormularza):
                 text_color=kolor or styl.KOLOR_TEKST_GLOWNY,
                 anchor="w",
             ).pack(side="left")
-        ctk.CTkFrame(naglowek, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(naglowek, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
-        pasek_kolumn = ctk.CTkFrame(self, fg_color="transparent")
+        pasek_kolumn = ctk.CTkFrame(tresc, fg_color="transparent")
         pasek_kolumn.grid(row=2, column=0, sticky="ew", padx=styl.ODSTEP_DUZY)
         for kolumna, (waga, etykieta) in enumerate(
             [(3, "Produkt"), (2, "Stan systemowy"), (2, "Stan faktyczny")]
@@ -232,7 +233,7 @@ class SzczegolyInwentaryzacji(OknoFormularza):
                 anchor="w",
             ).grid(row=0, column=kolumna, sticky="ew", padx=(styl.ODSTEP_MALY if kolumna == 0 else 4))
 
-        kontener_wierszy = ctk.CTkScrollableFrame(self, fg_color=styl.KOLOR_TLO)
+        kontener_wierszy = ctk.CTkScrollableFrame(tresc, fg_color=styl.KOLOR_TLO)
         kontener_wierszy.grid(
             row=3,
             column=0,
@@ -255,7 +256,7 @@ class SzczegolyInwentaryzacji(OknoFormularza):
             self._wiersze.append(wiersz)
 
         if edytowalny:
-            pasek_akcji = ctk.CTkFrame(self, fg_color="transparent")
+            pasek_akcji = ctk.CTkFrame(stopka, fg_color="transparent")
             pasek_akcji.grid(
                 row=4, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
             )
@@ -281,15 +282,16 @@ class SzczegolyInwentaryzacji(OknoFormularza):
             )
             self._przycisk_zamknij.pack(side="left")
             self.ustaw_akcje_zapisu(self._zapisz_postep, self._przycisk_zapisz)
+            zawijaj_pasek(pasek_akcji)
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Historia zmian",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=5, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
 
-        tabela_historii = Tabela(self, kolumny=KOLUMNY_HISTORII, height=150)
+        tabela_historii = Tabela(tresc, kolumny=KOLUMNY_HISTORII, height=150)
         tabela_historii.grid(
             row=6, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
         )
@@ -303,6 +305,7 @@ class SzczegolyInwentaryzacji(OknoFormularza):
         tabela_historii.ustaw_dane(self._historia_zmian, formatery=formatery_historii)
 
         self.zapamietaj_stan_poczatkowy()
+
 
     def _ustaw_przyciski_aktywne(self, aktywne: bool) -> None:
         ustaw_tekst_ladowania(self._przycisk_zapisz, not aktywne, "Zapisz postęp")

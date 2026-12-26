@@ -8,10 +8,11 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from weasyprint import HTML
 
 from app.models import DokumentMagazynowy, Faktura, Firma, Klient, Oferta, ZamowienieDoDostawcy
-from app.models.enums import StawkaVat, TypDokumentu, TypDokumentuMagazynowego
+from app.models.enums import StatusKsef, StawkaVat, TypDokumentu, TypDokumentuMagazynowego
 from app.models.pozycja_dokumentu_magazynowego import PozycjaDokumentuMagazynowego
 from app.sciezki import katalog_bazowy
 from app.services.faktury import podsumowanie_wg_stawek
+from app.services.ksef_qr import link_weryfikacyjny, qr_data_uri
 
 TEMPLATES_DIR = katalog_bazowy() / "app" / "templates"
 
@@ -71,12 +72,21 @@ def _etykieta_stawki_vat(stawka: StawkaVat) -> str:
     return ETYKIETY_STAWEK_VAT[stawka]
 
 
+def _format_ilosci(ilosc: Decimal) -> str:
+    """3.000 -> "3", 2.500 -> "2,5" - baza trzyma ilosc z 3 miejscami."""
+    tekst = f"{Decimal(ilosc):f}"
+    if "." in tekst:
+        tekst = tekst.rstrip("0").rstrip(".")
+    return tekst.replace(".", ",")
+
+
 _jinja_env = Environment(
     loader=FileSystemLoader(str(TEMPLATES_DIR)),
     autoescape=select_autoescape(["html"]),
 )
 _jinja_env.filters["grosze_na_zlote"] = _grosze_na_zlote
 _jinja_env.filters["etykieta_stawki_vat"] = _etykieta_stawki_vat
+_jinja_env.filters["ilosc"] = _format_ilosci
 
 
 def _logo_uri(logo_path: str | None) -> str | None:
@@ -112,6 +122,21 @@ def _pobierz_fakture_do_pdf(db: Session, faktura_id: int) -> Faktura:
     return faktura
 
 
+def _kontekst_ksef(faktura: Faktura) -> dict:
+    """Numer KSeF i KOD I tylko dla faktur przyjetych - przy odrzuceniu jako
+    duplikat numer_ksef i zapisany XML dotycza roznych dokumentow."""
+    przyjeta = faktura.status_ksef == StatusKsef.PRZYJETA and bool(faktura.numer_ksef)
+    link = None
+    if przyjeta and faktura.ksef_xml and faktura.ksef_srodowisko:
+        link = link_weryfikacyjny(faktura.ksef_xml, faktura.ksef_srodowisko)
+    return {
+        "ksef_numer": faktura.numer_ksef if przyjeta else None,
+        "ksef_link": link,
+        "ksef_qr_uri": qr_data_uri(link) if link else None,
+        "ksef_testowe": przyjeta and faktura.ksef_srodowisko == "testowe",
+    }
+
+
 def _zbuduj_kontekst(faktura: Faktura) -> dict:
     typ = faktura.typ_dokumentu
     pokaz_tabele_pozycji = typ != TypDokumentu.NOTA_KORYGUJACA
@@ -142,6 +167,7 @@ def _zbuduj_kontekst(faktura: Faktura) -> dict:
         "zaliczka_wplacona_grosze": zaliczka_wplacona_grosze,
         "pozostalo_do_zaplaty_grosze": pozostalo_do_zaplaty_grosze,
         "logo_uri": _logo_uri(faktura.klient.firma.logo_path),
+        **_kontekst_ksef(faktura),
     }
 
 

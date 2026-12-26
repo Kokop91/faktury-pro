@@ -323,15 +323,84 @@ def test_przekroczony_czas_i_pozniejsze_sprawdzenie(db_session, atrapa, faktura_
     assert atrapa.ile("wyslanie") == 1
 
 
-def test_w_toku_bez_numeru_sesji_nic_nie_wysyla(db_session, atrapa, faktura_id):
-    faktura = _rekord(db_session, faktura_id)
+def _w_toku_bez_sesji(db, faktura_id, srodowisko):
+    faktura = _rekord(db, faktura_id)
     faktura.status_ksef = StatusKsef.WYSYLANIE_W_TOKU
-    db_session.commit()
+    faktura.ksef_srodowisko = srodowisko
+    db.commit()
+
+
+def test_stary_rekord_bez_numeru_sesji_nie_odblokowuje_wysylki(db_session, atrapa, faktura_id):
+    """Wersja 1.3.0 mogla wyslac dokument przed zapisaniem numeru sesji."""
+    _w_toku_bez_sesji(db_session, faktura_id, None)
 
     wynik = _sprawdz(db_session, faktura_id)
 
-    assert wynik["status_ksef"] == "nie_wyslana"
+    assert wynik["status_ksef"] == "wysylanie_w_toku"
+    assert "pozostają zablokowane" in wynik["komunikat"]
+    _oczekuj_odmowy(lambda: _wyslij(db_session, faktura_id), 409)
+    _oczekuj_odmowy(lambda: _anuluj(db_session, faktura_id), 400)
     assert atrapa.wywolania == []
+
+
+def test_przerwana_przed_sesja_w_obecnej_wersji_pozwala_ponowic(db_session, atrapa, faktura_id):
+    _w_toku_bez_sesji(db_session, faktura_id, "testowe")
+
+    assert _sprawdz(db_session, faktura_id)["status_ksef"] == "nie_wyslana"
+    assert atrapa.wywolania == []
+
+
+def test_api_zglasza_operacje_w_trakcie(client, db_session, atrapa, faktura_id):
+    """GUI po przekroczeniu czasu czyta fakture, gdy serwer jeszcze wysyla."""
+    w_trakcie = []
+
+    def status():
+        w_trakcie.append(client.get(f"/faktury/{faktura_id}").json()["ksef_w_trakcie"])
+        return przyjeta()
+
+    atrapa.nadpisz["status"] = status
+    _wyslij(db_session, faktura_id)
+
+    assert w_trakcie == [True]
+    assert client.get(f"/faktury/{faktura_id}").json()["ksef_w_trakcie"] is False
+
+
+def test_zbiorcza_oznacza_cala_paczke_od_poczatku(db_session, atrapa, faktura_id):
+    druga = _wystawiona(db_session)
+    stany = []
+
+    def stan():
+        stany.append(tuple(map(ksef_service.czy_w_trakcie, (faktura_id, druga))))
+
+    def logowanie():
+        stan()
+        return Odpowiedz({"accessToken": {"token": "b"}})
+
+    def status():
+        stan()
+        return przyjeta()
+
+    atrapa.nadpisz.update(redeem=logowanie, status=status)
+    ksef_service.wyslij_faktury_zbiorczo(db_session, [faktura_id, druga])
+
+    # logowanie, wysylka pierwszej (druga w kolejce), wysylka drugiej
+    assert stany == [(True, True), (True, True), (False, True)]
+    assert not ksef_service.czy_w_trakcie(faktura_id)
+    assert not ksef_service.czy_w_trakcie(druga)
+
+
+def _przerwij():
+    raise KeyboardInterrupt
+
+
+@pytest.mark.parametrize("przerwane", [False, True])
+def test_zbiorcza_po_bledzie_nie_zostawia_kolejki(db_session, atrapa, faktura_id, przerwane):
+    atrapa.nadpisz["redeem"] = _przerwij if przerwane else Odpowiedz({})
+
+    with pytest.raises(KeyboardInterrupt) if przerwane else nullcontext():
+        ksef_service.wyslij_faktury_zbiorczo(db_session, [faktura_id])
+
+    assert not ksef_service.czy_w_trakcie(faktura_id)
 
 
 def duplikat(numer="KSEF-ORYG"):

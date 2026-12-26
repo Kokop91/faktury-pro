@@ -10,6 +10,7 @@ z nowa zawartoscia bazy - bezpieczniej zaczac od czystego startu niz probowac
 import os
 from pathlib import Path
 from tkinter import filedialog
+from tkinter.font import Font
 from typing import Callable
 
 import customtkinter as ctk
@@ -20,34 +21,85 @@ from gui import kopia_zapasowa_haslo as kz_haslo
 from gui import profile_rejestr, styl
 from gui.api_client import ApiError
 from gui.watki import uruchom_w_tle
-from gui.widgets_pomocnicze import Banner, komunikat_bledu, pokaz_alert, potwierdz, ustaw_tekst_ladowania
+from gui.geometria import PrzewijanaTresc
+from gui.widgets_pomocnicze import (
+    Banner,
+    komunikat_bledu,
+    pokaz_alert,
+    potwierdz,
+    skroc_sciezke,
+    ustaw_tekst_ladowania,
+)
 from gui.windows.baza_formularza import OknoFormularza
 
 DLUGOSC_MIN_HASLA = 8
+# Miejsce na komunikat o bledzie nad formularzem.
+_ZAPAS_NA_BANNER = 56
+
+
+def _uklad(okno, szerokosc: int, tekst_przycisku: str, komenda):
+    """Stopka (komunikat i przycisk) zawsze na ekranie, reszta przewijana, gdy
+    okno nie miesci sie w obszarze roboczym (duze skalowanie Windows)."""
+    stopka = ctk.CTkFrame(okno, fg_color="transparent")
+    stopka.pack(side="bottom", fill="x", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_MALY, styl.ODSTEP_DUZY))
+    przycisk = ctk.CTkButton(
+        stopka, text=tekst_przycisku, fg_color=styl.KOLOR_AKCENT,
+        hover_color=styl.KOLOR_AKCENT_HOVER, command=komenda,
+    )
+    przycisk.pack(side="bottom", fill="x")
+    banner = Banner(stopka, wraplength=szerokosc - 4 * styl.ODSTEP_DUZY)
+    banner.ustaw_geometrie(
+        lambda: banner.pack(fill="x", pady=(0, styl.ODSTEP_MALY), before=przycisk)
+    )
+    tresc = PrzewijanaTresc(okno)
+    tresc.pack(fill="both", expand=True, padx=(styl.ODSTEP_DUZY, styl.ODSTEP_MALY), pady=(styl.ODSTEP_SREDNI, 0))
+    return tresc, stopka, banner, przycisk
+
+
+def _skroc_w_srodku(tekst: str, font: Font, szerokosc: int) -> str:
+    """Wielokropek w srodku - w nazwie kopii wazny jest poczatek, data i
+    rozszerzenie."""
+    if font.measure(tekst) <= szerokosc:
+        return tekst
+    for znaki in range(len(tekst) - 1, 1, -1):
+        koniec = (znaki + 1) // 2
+        skrocony = f"{tekst[:znaki - koniec]}…{tekst[-koniec:]}"
+        if font.measure(skrocony) <= szerokosc:
+            return skrocony
+    return "…"
+
+
+def _dopasuj_wysokosc(okno, tresc, stopka, szerokosc: int, wysokosc: int) -> None:
+    """Dluga sciezka katalogu zawija sie w wiele wierszy - okno rosnie razem z
+    trescia (do wysokosci ekranu)."""
+    okno.update_idletasks()
+    piksele = tresc.winfo_reqheight() + stopka.winfo_reqheight()
+    potrzebne = (
+        round(piksele / stopka._get_widget_scaling())
+        + styl.ODSTEP_SREDNI + styl.ODSTEP_MALY + styl.ODSTEP_DUZY + _ZAPAS_NA_BANNER
+    )
+    okno.geometry(f"{szerokosc}x{max(wysokosc, potrzebne)}")
 
 
 class DialogWykonajBackup(OknoFormularza):
     def __init__(self, master, katalog_docelowy: str, on_wykonano: Callable[[], None]):
         super().__init__(master)
         self.title("Wykonaj kopię zapasową")
-        self.geometry("440x380")
+        self.geometry("520x380")
         self.resizable(False, False)
 
         self._katalog_docelowy = katalog_docelowy
         self._on_wykonano = on_wykonano
 
-        kontener = ctk.CTkFrame(self, fg_color="transparent")
-        kontener.pack(fill="both", expand=True, padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY)
-
-        self._banner = Banner(kontener)
-        self._banner.ustaw_geometrie(
-            lambda: self._banner.pack(fill="x", pady=(0, styl.ODSTEP_MALY))
+        self._tresc, stopka, self._banner, self._przycisk = _uklad(
+            self, 520, "Wykonaj kopię zapasową", self._wykonaj
         )
+        kontener = self._tresc
 
         ctk.CTkLabel(
             kontener,
             text=(
-                f"Kopia zostanie zapisana w:\n{katalog_docelowy}\n\n"
+                f"Kopia zostanie zapisana w:\n{skroc_sciezke(katalog_docelowy)}\n\n"
                 "Ustaw hasło szyfrowania kopii - INNE niż hasło logowania do "
                 "aplikacji. Zapamiętaj je lub zapisz w bezpiecznym miejscu: "
                 "appka NIGDZIE go nie zapisuje, więc bez niego przywrócenie "
@@ -55,7 +107,7 @@ class DialogWykonajBackup(OknoFormularza):
             ),
             font=styl.CZCIONKA_TRESC,
             text_color=styl.KOLOR_TEKST_GLOWNY,
-            wraplength=380,
+            wraplength=440,
             justify="left",
             anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
@@ -74,13 +126,9 @@ class DialogWykonajBackup(OknoFormularza):
         self._pole_haslo2 = ctk.CTkEntry(kontener, show="•", font=styl.CZCIONKA_TRESC)
         self._pole_haslo2.pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
-        self._przycisk = ctk.CTkButton(
-            kontener, text="Wykonaj kopię zapasową", fg_color=styl.KOLOR_AKCENT,
-            hover_color=styl.KOLOR_AKCENT_HOVER, command=self._wykonaj,
-        )
-        self._przycisk.pack(fill="x")
         self.ustaw_akcje_zapisu(self._wykonaj, self._przycisk)
         self.zapamietaj_stan_poczatkowy()
+        _dopasuj_wysokosc(self, kontener, stopka, 520, 380)
 
     def _wykonaj(self) -> None:
         haslo = self._pole_haslo.get()
@@ -141,7 +189,7 @@ class DialogWlaczAutomatycznyBackup(OknoFormularza):
     ):
         super().__init__(master)
         self.title("Wykonuj kopie zapasowe automatycznie")
-        self.geometry("440x420")
+        self.geometry("600x420")
         self.resizable(False, False)
 
         self._katalog_docelowy = katalog_docelowy
@@ -149,18 +197,15 @@ class DialogWlaczAutomatycznyBackup(OknoFormularza):
         self._on_anulowano = on_anulowano
         self._zamkniete_bez_wlaczenia = True
 
-        kontener = ctk.CTkFrame(self, fg_color="transparent")
-        kontener.pack(fill="both", expand=True, padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY)
-
-        self._banner = Banner(kontener)
-        self._banner.ustaw_geometrie(
-            lambda: self._banner.pack(fill="x", pady=(0, styl.ODSTEP_MALY))
+        self._tresc, stopka, self._banner, self._przycisk = _uklad(
+            self, 600, "Włącz automatyczne kopie", self._wlacz
         )
+        kontener = self._tresc
 
         ctk.CTkLabel(
             kontener,
             text=(
-                f"Kopie będą zapisywane automatycznie w:\n{katalog_docelowy}\n\n"
+                f"Kopie będą zapisywane automatycznie w:\n{skroc_sciezke(katalog_docelowy)}\n\n"
                 "Ustaw hasło szyfrowania kopii. W tym trybie appka zapisze je "
                 "bezpiecznie na tym komputerze (Windows DPAPI), żeby móc "
                 "wykonywać kopie bez pytania Cię za każdym razem.\n\n"
@@ -172,7 +217,7 @@ class DialogWlaczAutomatycznyBackup(OknoFormularza):
             ),
             font=styl.CZCIONKA_TRESC,
             text_color=styl.KOLOR_TEKST_GLOWNY,
-            wraplength=380,
+            wraplength=520,
             justify="left",
             anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
@@ -191,13 +236,9 @@ class DialogWlaczAutomatycznyBackup(OknoFormularza):
         self._pole_haslo2 = ctk.CTkEntry(kontener, show="•", font=styl.CZCIONKA_TRESC)
         self._pole_haslo2.pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
-        self._przycisk = ctk.CTkButton(
-            kontener, text="Włącz automatyczne kopie", fg_color=styl.KOLOR_AKCENT,
-            hover_color=styl.KOLOR_AKCENT_HOVER, command=self._wlacz,
-        )
-        self._przycisk.pack(fill="x")
         self.ustaw_akcje_zapisu(self._wlacz, self._przycisk)
         self.zapamietaj_stan_poczatkowy()
+        _dopasuj_wysokosc(self, kontener, stopka, 600, 420)
 
     def destroy(self) -> None:
         # Wolane niezaleznie od sciezki zamkniecia (Esc, X, potwierdzenie
@@ -261,13 +302,13 @@ class DialogPrzywrocBackup(OknoFormularza):
 
         self._plik: Path | None = None
 
-        kontener = ctk.CTkFrame(self, fg_color="transparent")
-        kontener.pack(fill="both", expand=True, padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY)
-
-        self._banner = Banner(kontener)
-        self._banner.ustaw_geometrie(
-            lambda: self._banner.pack(fill="x", pady=(0, styl.ODSTEP_MALY))
+        self._tresc, stopka, self._banner, self._przycisk = _uklad(
+            self, 460, "Przywróć (nadpisze bieżące dane)", self._przywroc
         )
+        self._przycisk.configure(
+            fg_color=styl.KOLOR_BLAD_PRZYCISK, hover_color=styl.KOLOR_BLAD_PRZYCISK
+        )
+        kontener = self._tresc
 
         ostrzezenie = ctk.CTkFrame(
             kontener, fg_color=styl.KOLOR_BLAD_TLO, corner_radius=styl.PROMIEN_NAROZNIKA
@@ -283,7 +324,7 @@ class DialogPrzywrocBackup(OknoFormularza):
             ),
             font=styl.CZCIONKA_TRESC_POGRUBIONA,
             text_color=styl.KOLOR_BLAD,
-            wraplength=380,
+            wraplength=360,
             justify="left",
             anchor="w",
         ).pack(fill="x", padx=styl.ODSTEP_SREDNI, pady=styl.ODSTEP_SREDNI)
@@ -300,6 +341,7 @@ class DialogPrzywrocBackup(OknoFormularza):
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY, anchor="w",
         )
         self._etykieta_plik.grid(row=0, column=0, sticky="ew", padx=(0, styl.ODSTEP_MALY))
+        self._etykieta_plik.bind("<Configure>", lambda _z: self._pokaz_nazwe_pliku(), add="+")
         ctk.CTkButton(
             wiersz_pliku, text="Wybierz...", font=styl.CZCIONKA_DROBNA, width=90,
             fg_color="transparent", border_width=1, border_color=styl.KOLOR_OBRAMOWANIE,
@@ -314,12 +356,8 @@ class DialogPrzywrocBackup(OknoFormularza):
         self._pole_haslo = ctk.CTkEntry(kontener, show="•", font=styl.CZCIONKA_TRESC)
         self._pole_haslo.pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
-        self._przycisk = ctk.CTkButton(
-            kontener, text="Przywróć (nadpisze bieżące dane)", fg_color=styl.KOLOR_BLAD,
-            hover_color=styl.KOLOR_BLAD, command=self._przywroc,
-        )
-        self._przycisk.pack(fill="x")
         self.zapamietaj_stan_poczatkowy()
+        _dopasuj_wysokosc(self, kontener, stopka, 460, 420)
 
     def _wybierz_plik(self) -> None:
         sciezka = filedialog.askopenfilename(
@@ -330,7 +368,18 @@ class DialogPrzywrocBackup(OknoFormularza):
         if not sciezka:
             return
         self._plik = Path(sciezka)
-        self._etykieta_plik.configure(text=self._plik.name, text_color=styl.KOLOR_TEKST_GLOWNY)
+        self._etykieta_plik.configure(text_color=styl.KOLOR_TEKST_GLOWNY)
+        self._pokaz_nazwe_pliku()
+
+    def _pokaz_nazwe_pliku(self) -> None:
+        if self._plik is None:
+            return
+        etykieta = self._etykieta_plik
+        font = Font(font=etykieta._label.cget("font"))
+        # Zapas na wewnetrzne marginesy tk.Label.
+        tekst = _skroc_w_srodku(self._plik.name, font, etykieta.winfo_width() - 8)
+        if tekst != etykieta.cget("text"):
+            etykieta.configure(text=tekst)
 
     def _przywroc(self) -> None:
         if self._plik is None:

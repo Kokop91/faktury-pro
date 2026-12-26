@@ -1,4 +1,5 @@
 from datetime import date
+from tkinter.font import Font
 from typing import Callable
 
 import customtkinter as ctk
@@ -9,6 +10,7 @@ from gui import api_client, formatowanie, styl
 from gui import kopia_zapasowa as kz
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.szczegoly_faktury import SzczegolyFaktury
 from gui.windows.szczegoly_produktu import SzczegolyProduktu
 
@@ -27,6 +29,23 @@ def _kolor(wartosc):
     return wartosc
 
 
+def _podswietlaj_ramke(karta: ctk.CTkFrame) -> None:
+    """Akcent na ramce klikalnej karty pod kursorem. `bind` ramki CTk dotyczy
+    tylko jej tla, a <Leave> przy wejsciu na napis nie moze gasic ramki."""
+
+    def sprawdz(_zdarzenie=None) -> None:
+        x, y = karta.winfo_pointerxy()
+        pod_kursorem = str(karta.winfo_containing(x, y) or "")
+        nad = pod_kursorem == str(karta) or pod_kursorem.startswith(str(karta) + ".")
+        kolor = styl.KOLOR_AKCENT if nad else styl.KOLOR_OBRAMOWANIE
+        if karta.cget("border_color") != kolor:
+            karta.configure(border_color=kolor)
+
+    for widget in (karta, *karta.winfo_children()):
+        widget.bind("<Enter>", sprawdz, add="+")
+        widget.bind("<Leave>", sprawdz, add="+")
+
+
 class _Kafelek(ctk.CTkFrame):
     def __init__(
         self,
@@ -40,11 +59,25 @@ class _Kafelek(ctk.CTkFrame):
         super().__init__(
             master,
             fg_color=styl.KOLOR_KARTA,
-            corner_radius=styl.PROMIEN_NAROZNIKA,
+            corner_radius=styl.PROMIEN_KARTY,
+            border_width=1,
+            border_color=styl.KOLOR_OBRAMOWANIE,
             cursor="hand2",
         )
 
+        # Kwota: duza sama liczba, waluta malym drukiem pod nia - inaczej
+        # "PLN" spadalo do drugiego wiersza tym samym wielkim krojem.
+        liczba, _, waluta = wartosc.rpartition(" ")
+        self._jest_kwota = waluta == "PLN"
+        if self._jest_kwota:
+            wartosc, podtytul = liczba, f"PLN · {podtytul}" if podtytul else "PLN"
+        czcionka_wartosci = (
+            styl.NAGLOWEK_KAFELEK if any(z.isdigit() for z in wartosc) else styl.NAGLOWEK_2
+        )
+
         widgety = [self]
+        self._etykiety: list[ctk.CTkLabel] = []
+        self.bind("<Configure>", self._zawin_napisy, add="+")
 
         etykieta_tytul = ctk.CTkLabel(
             self,
@@ -55,16 +88,18 @@ class _Kafelek(ctk.CTkFrame):
         )
         etykieta_tytul.pack(fill="x", padx=styl.ODSTEP_SREDNI, pady=(styl.ODSTEP_SREDNI, 0))
         widgety.append(etykieta_tytul)
+        self._etykiety.append(etykieta_tytul)
 
         etykieta_wartosc = ctk.CTkLabel(
             self,
             text=wartosc,
-            font=styl.NAGLOWEK_KAFELEK,
+            font=czcionka_wartosci,
             text_color=kolor_wartosci or styl.KOLOR_TEKST_GLOWNY,
             anchor="w",
         )
         etykieta_wartosc.pack(fill="x", padx=styl.ODSTEP_SREDNI)
         widgety.append(etykieta_wartosc)
+        self._etykiety.append(etykieta_wartosc)
 
         if podtytul:
             etykieta_podtytul = ctk.CTkLabel(
@@ -78,11 +113,44 @@ class _Kafelek(ctk.CTkFrame):
                 fill="x", padx=styl.ODSTEP_SREDNI, pady=(0, styl.ODSTEP_SREDNI)
             )
             widgety.append(etykieta_podtytul)
+            self._etykiety.append(etykieta_podtytul)
         else:
-            ctk.CTkFrame(self, fg_color="transparent", height=styl.ODSTEP_SREDNI).pack()
+            ctk.CTkFrame(self, fg_color="transparent", width=1, height=styl.ODSTEP_SREDNI).pack(pady=(0, 1))
 
         for widget in widgety:
             widget.bind("<Button-1>", lambda _zdarzenie: on_klik())
+        _podswietlaj_ramke(self)
+
+    def _zawin_napisy(self, _zdarzenie=None) -> None:
+        """Piec kafelkow w rzedzie jest przy skali 150% za waskich na
+        "Przychód w tym miesiącu" - napis lamie sie zamiast byc ucinany."""
+        szerokosc = int(self.winfo_width() / self._get_widget_scaling()) - 2 * styl.ODSTEP_SREDNI - 8
+        if szerokosc < 40:
+            return
+        self._dopasuj_czcionke_kwoty(szerokosc)
+        for etykieta in self._etykiety:
+            if etykieta.cget("wraplength") != szerokosc:
+                etykieta.configure(wraplength=szerokosc, justify="left")
+
+    def _dopasuj_czcionke_kwoty(self, szerokosc: int) -> None:
+        """Tk lamie takze na spacjach tysiecy ("380 / 448,64"), wiec czcionka
+        maleje, az liczba miesci sie w jednym wierszu."""
+        if not self._jest_kwota:
+            return
+        etykieta = self._etykiety[1]
+        liczba = etykieta.cget("text")
+        rodzina, rozmiar, grubosc = styl.NAGLOWEK_KAFELEK
+        # Pomiar w fizycznych pikselach, tak jak rysuje Tk (zaokraglenia przy
+        # skali 125-200% lamaly liczbe na granicy), z kilkoma px zapasu.
+        skala = self._get_widget_scaling()
+        limit = int(szerokosc * skala) - 4
+        while rozmiar > 8 and Font(
+            self, family=rodzina, size=-round(rozmiar * skala), weight=grubosc
+        ).measure(liczba + " ") > limit:  # Tk zawija ze spacja po liczbie
+            rozmiar -= 1
+        czcionka = (rodzina, rozmiar, grubosc)
+        if etykieta.cget("font") != czcionka:
+            etykieta.configure(font=czcionka)
 
 
 class _WierszUwagi(ctk.CTkFrame):
@@ -98,6 +166,8 @@ class _WierszUwagi(ctk.CTkFrame):
             master,
             fg_color=styl.KOLOR_KARTA,
             corner_radius=styl.PROMIEN_NAROZNIKA,
+            border_width=1,
+            border_color=styl.KOLOR_OBRAMOWANIE,
             cursor="hand2",
         )
         self.grid_columnconfigure(0, weight=1)
@@ -126,6 +196,7 @@ class _WierszUwagi(ctk.CTkFrame):
 
         for widget in (self, etykieta_lewa, etykieta_prawa):
             widget.bind("<Button-1>", lambda _zdarzenie: on_klik())
+        _podswietlaj_ramke(self)
 
 
 class WidokDashboard(ctk.CTkFrame):
@@ -140,6 +211,10 @@ class WidokDashboard(ctk.CTkFrame):
         self._wiersze_uwagi: list[ctk.CTkBaseClass] = []
         self._ostatni_wykres: list[dict] | None = None
         self._ostatni_wykres_kosztow: list[dict] | None = None
+        # Co jest teraz narysowane - powrot na Dashboard z tymi samymi danymi
+        # nie niszczy i nie buduje kafelkow ani wykresow od nowa.
+        self._narysowane: tuple | None = None
+        self._stan_kafelka_backupu: dict | None = None
 
         ctk.CTkLabel(
             self,
@@ -154,7 +229,9 @@ class WidokDashboard(ctk.CTkFrame):
             pady=(styl.ODSTEP_DUZY, styl.ODSTEP_SREDNI),
         )
 
-        przewijany = ctk.CTkScrollableFrame(self, fg_color="transparent")
+        przewijany = ctk.CTkScrollableFrame(
+            self, fg_color="transparent", corner_radius=0, border_width=0
+        )
         przewijany.grid(
             row=1, column=0, sticky="nsew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
         )
@@ -174,7 +251,7 @@ class WidokDashboard(ctk.CTkFrame):
         self._ramka_kafelkow_ksef.grid_columnconfigure((0, 1), weight=1, uniform="kafelki_ksef")
 
         self._karta_wykresu = ctk.CTkFrame(
-            przewijany, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            przewijany, **styl.KARTA,
         )
         self._karta_wykresu.grid(
             row=3, column=0, columnspan=5, sticky="ew", pady=(styl.ODSTEP_SREDNI, 0)
@@ -209,7 +286,7 @@ class WidokDashboard(ctk.CTkFrame):
         # (ten sam wzorzec co self._figura/_osie/_platno powyzej), zeby nie
         # mieszac dwoch serii na jednym wykresie slupkowym.
         self._karta_wykresu_kosztow = ctk.CTkFrame(
-            przewijany, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            przewijany, **styl.KARTA,
         )
         self._karta_wykresu_kosztow.grid(
             row=4, column=0, columnspan=5, sticky="ew", pady=(styl.ODSTEP_SREDNI, 0)
@@ -285,6 +362,10 @@ class WidokDashboard(ctk.CTkFrame):
             return api_client.pobierz_dashboard()
 
         def sukces(dane: dict) -> None:
+            # Data w kluczu: "X dni temu" zmienia sie o polnocy bez zmiany danych.
+            klucz = (date.today(), dane)
+            if klucz == self._narysowane:
+                return
             self._zbuduj_kafelki(dane["kafelki"], dane["marza_biezacy_miesiac"])
             self._zbuduj_kafelki_ksef(dane["kafelki"])
             self._ostatni_wykres = dane["wykres_przychodow"]
@@ -294,6 +375,7 @@ class WidokDashboard(ctk.CTkFrame):
             self._zbuduj_liste_uwagi(
                 dane["faktury_po_terminie"], dane["faktury_odrzucone_ksef"], dane["ponizej_minimum"]
             )
+            self._narysowane = klucz
 
         def blad(e: api_client.ApiError) -> None:
             komunikat_bledu(self, e.komunikat)
@@ -304,10 +386,12 @@ class WidokDashboard(ctk.CTkFrame):
         self._zbuduj_kafelek_backupu()
 
     def _zbuduj_kafelek_backupu(self) -> None:
-        if self._kafelek_backupu is not None:
-            self._kafelek_backupu.destroy()
-
         stan = kz.stan_backupu()
+        if self._kafelek_backupu is not None:
+            if stan == self._stan_kafelka_backupu:
+                return
+            self._kafelek_backupu.destroy()
+        self._stan_kafelka_backupu = stan
         if stan["ostatni_backup"] is None:
             wartosc = "Nigdy"
             podtytul = "Skonfiguruj w Ustawieniach"
@@ -606,8 +690,10 @@ class WidokDashboard(ctk.CTkFrame):
             self._wiersze_uwagi.append(wiersz)
             wiersz_idx += 1
 
+    @jedno_okno
     def _otworz_fakture(self, faktura_id: int) -> None:
-        SzczegolyFaktury(self, faktura_id=faktura_id, on_zmiana=self.odswiez)
+        return SzczegolyFaktury(self, faktura_id=faktura_id, on_zmiana=self.odswiez)
 
+    @jedno_okno
     def _otworz_produkt(self, produkt_id: int) -> None:
-        SzczegolyProduktu(self, produkt_id=produkt_id)
+        return SzczegolyProduktu(self, produkt_id=produkt_id)

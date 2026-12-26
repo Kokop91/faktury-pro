@@ -172,12 +172,13 @@ class FormularzKlienta(OknoFormularza):
             values=[ETYKIETA_KLIENT, ETYKIETA_DOSTAWCA, ETYKIETA_OBA],
             variable=self._var_typ_kontrahenta,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x")
 
         przyciski = ctk.CTkFrame(self, fg_color="transparent")
-        przyciski.pack(fill="x", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
+        przyciski.pack(
+            side="bottom", before=kontener._parent_frame, fill="x",
+            padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY),
+        )
 
         ctk.CTkButton(
             przyciski,
@@ -211,7 +212,7 @@ class FormularzKlienta(OknoFormularza):
                 command=self._dezaktywuj,
             )
             self._przycisk_dezaktywuj.pack(
-                fill="x", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
+                side="bottom", before=przyciski, fill="x", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
             )
 
         self.zapamietaj_stan_poczatkowy()

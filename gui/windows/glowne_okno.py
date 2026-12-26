@@ -3,10 +3,12 @@ import re
 
 import customtkinter as ctk
 
+from gui.geometria import DopasowaneDoEkranu, zmaksymalizuj
 from gui import api_client, ikony, nastawienia, styl
 from gui.ikona_okna import ustaw_ikone
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu, komunikat_ostrzezenie, pokaz_toast
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.pasek_gorny import PasekGorny
 from gui.windows.widok_budow import WidokBudowy
 from gui.windows.widok_dashboard import WidokDashboard
@@ -33,7 +35,7 @@ _WZORZEC_GEOMETRII = re.compile(r"^\d+x\d+\+-?\d+\+-?\d+$")
 _log = logging.getLogger(__name__)
 
 
-class GlowneOkno(ctk.CTk):
+class GlowneOkno(DopasowaneDoEkranu, ctk.CTk):
     def __init__(self):
         super().__init__()
         ustaw_ikone(self)
@@ -42,6 +44,7 @@ class GlowneOkno(ctk.CTk):
         self.minsize(900, 600)
         self.configure(fg_color=styl.KOLOR_TLO)
         self._przywroc_geometrie()
+        zmaksymalizuj(self)
 
         self.grid_columnconfigure(0, weight=0)
         self.grid_columnconfigure(1, weight=1)
@@ -238,7 +241,10 @@ class GlowneOkno(ctk.CTk):
 
     def zapisz_geometrie(self) -> None:
         """Wolane z gui/main.py tuz przed zamknieciem aplikacji (Faza 16C:
-        zapamietywanie rozmiaru/pozycji okna miedzy sesjami)."""
+        zapamietywanie rozmiaru/pozycji okna miedzy sesjami). Rozmiaru
+        zmaksymalizowanego nie zapisujemy - to nie jest rozmiar "po przywroceniu"."""
+        if self.state() == "zoomed":
+            return
         nastawienia.zapisz(_KLUCZ_GEOMETRII, self.geometry())
 
     def _zarejestruj_skroty(self) -> None:
@@ -253,12 +259,13 @@ class GlowneOkno(ctk.CTk):
         # lokalne biezacego widoku) - wolny, nigdzie indziej niezajety skrot.
         self.bind_all("<Control-Shift-F>", lambda _z: self._pasek_gorny.fokus())
 
+    @jedno_okno
     def _nowa_faktura_globalnie(self) -> None:
         from gui.windows.formularz_faktury import FormularzFaktury
 
         widok_faktur = self._widoki.get("faktury")
         on_zapisano = widok_faktur.odswiez if widok_faktur is not None else (lambda: None)
-        FormularzFaktury(self, on_zapisano=on_zapisano)
+        return FormularzFaktury(self, on_zapisano=on_zapisano)
 
     def _odswiez_biezacy_widok(self) -> None:
         widok = self._widoki.get(self._widok_aktywny) if self._widok_aktywny else None
@@ -404,6 +411,7 @@ class _PasekBoczny(ctk.CTkFrame):
         self.on_nawigacja = on_nawigacja
         self._przyciski: dict[str, ctk.CTkButton] = {}
         self._odznaki: dict[str, ctk.CTkLabel] = {}
+        self._aktywny: str | None = None
 
         tytul = ctk.CTkLabel(
             self,
@@ -413,7 +421,7 @@ class _PasekBoczny(ctk.CTkFrame):
         )
         tytul.pack(
             padx=styl.ODSTEP_DUZY,
-            pady=(styl.ODSTEP_DUZY * 2, styl.ODSTEP_DUZY),
+            pady=(styl.ODSTEP_DUZY, styl.ODSTEP_SREDNI),
             anchor="w",
         )
 
@@ -421,28 +429,35 @@ class _PasekBoczny(ctk.CTkFrame):
             przycisk = ctk.CTkButton(
                 self,
                 text=etykieta,
-                image=ikony.ikona_stala(klucz),
+                image=ikony.ikona_adaptacyjna(klucz, 18),
                 compound="left",
                 font=styl.CZCIONKA_TRESC,
                 anchor="w",
                 corner_radius=styl.PROMIEN_NAROZNIKA,
                 fg_color="transparent",
-                hover_color=styl.KOLOR_AKCENT_HOVER,
+                hover_color=styl.KOLOR_SIDEBAR_HOVER,
                 text_color=styl.KOLOR_SIDEBAR_TEKST,
+                height=styl.WYSOKOSC_NAWIGACJI,
                 command=lambda k=klucz: self.on_nawigacja(k),
             )
             przycisk.pack(
-                fill="x", padx=styl.ODSTEP_SREDNI, pady=(0, styl.ODSTEP_MALY)
+                fill="x", padx=styl.ODSTEP_SREDNI, pady=(0, styl.ODSTEP_ETYKIETA)
             )
             self._przyciski[klucz] = przycisk
 
     def ustaw_aktywny(self, klucz: str) -> None:
-        for klucz_przycisku, przycisk in self._przyciski.items():
-            przycisk.configure(
-                fg_color=styl.KOLOR_AKCENT
-                if klucz_przycisku == klucz
-                else "transparent"
+        # Tylko dwa przyciski zmieniaja wyglad - bez przerysowania calej listy.
+        if klucz == self._aktywny:
+            return
+        if self._aktywny in self._przyciski:
+            self._przyciski[self._aktywny].configure(
+                fg_color="transparent", hover_color=styl.KOLOR_SIDEBAR_HOVER
             )
+        if klucz in self._przyciski:
+            self._przyciski[klucz].configure(
+                fg_color=styl.KOLOR_SIDEBAR_AKTYWNY, hover_color=styl.KOLOR_SIDEBAR_AKTYWNY
+            )
+        self._aktywny = klucz
 
     def ustaw_odznake(self, klucz: str, liczba: int) -> None:
         """Male czerwone kolko z liczba w rogu pozycji paska bocznego (Faza
@@ -462,7 +477,7 @@ class _PasekBoczny(ctk.CTkFrame):
                 text="",
                 font=styl.CZCIONKA_DROBNA,
                 text_color="white",
-                fg_color=styl.KOLOR_BLAD,
+                fg_color=styl.KOLOR_BLAD_PRZYCISK,
                 corner_radius=9,
                 width=18,
                 height=18,

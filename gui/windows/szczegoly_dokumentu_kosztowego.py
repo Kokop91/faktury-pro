@@ -4,6 +4,7 @@ import customtkinter as ctk
 
 from gui import api_client, formatowanie, styl
 from gui.watki import uruchom_w_tle
+from gui.geometria import uklad_szczegolow
 from gui.widgets_pomocnicze import komunikat_bledu, pokaz_toast
 from gui.windows.baza_formularza import OknoFormularza
 
@@ -44,11 +45,11 @@ class SzczegolyDokumentuKosztowego(OknoFormularza):
         uruchom_w_tle(self, zadanie, sukces, blad)
 
     def _zbuduj_widok(self, dokument: dict) -> None:
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
+        tresc, _stopka = uklad_szczegolow(self)
+        tresc.grid_rowconfigure(2, weight=1)
 
         naglowek = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         naglowek.grid(
             row=0, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY
@@ -61,7 +62,7 @@ class SzczegolyDokumentuKosztowego(OknoFormularza):
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
             wraplength=620,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(anchor="w", padx=styl.ODSTEP_SREDNI, pady=(styl.ODSTEP_SREDNI, styl.ODSTEP_MALY))
 
         wiersze_info = [
@@ -104,9 +105,9 @@ class SzczegolyDokumentuKosztowego(OknoFormularza):
                 justify="left",
             ).pack(side="left")
 
-        ctk.CTkFrame(naglowek, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(naglowek, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
-        pasek_akcji = ctk.CTkFrame(self, fg_color="transparent")
+        pasek_akcji = ctk.CTkFrame(tresc, fg_color="transparent")
         pasek_akcji.grid(row=1, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_SREDNI))
 
         self._przycisk_akceptuj = ctk.CTkButton(
@@ -134,20 +135,43 @@ class SzczegolyDokumentuKosztowego(OknoFormularza):
         )
         self._przycisk_wyjasnienia.pack(side="left")
 
+        # Osobny wiersz - cztery przyciski obok siebie nie mieszcza sie w oknie.
+        pasek_platnosci = ctk.CTkFrame(pasek_akcji, fg_color="transparent")
+        pasek_platnosci.pack(side="bottom", fill="x", before=self._przycisk_akceptuj,
+                             pady=(styl.ODSTEP_MALY, 0))
+        for etykieta, tekst in (
+            ("Kopiuj numer KSeF", dokument["numer_ksef"]),
+            (
+                "Kopiuj tytuł przelewu",
+                formatowanie.tytul_przelewu(dokument["numer_faktury"], dokument["numer_ksef"]),
+            ),
+        ):
+            ctk.CTkButton(
+                pasek_platnosci,
+                text=etykieta,
+                font=styl.CZCIONKA_TRESC,
+                fg_color="transparent",
+                border_width=1,
+                border_color=styl.KOLOR_OBRAMOWANIE,
+                text_color=styl.KOLOR_TEKST_GLOWNY,
+                hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
+                command=lambda t=tekst: self._kopiuj(t),
+            ).pack(side="left", padx=(0, styl.ODSTEP_MALY))
+
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Oryginalny dokument XML (z KSeF)",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=2, column=0, sticky="nw", padx=styl.ODSTEP_DUZY)
 
         ramka_xml = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         ramka_xml.grid(
             row=3, column=0, sticky="nsew", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_MALY, styl.ODSTEP_DUZY)
         )
-        self.grid_rowconfigure(3, weight=1)
+        tresc.grid_rowconfigure(3, weight=1)
         ramka_xml.grid_columnconfigure(0, weight=1)
         ramka_xml.grid_rowconfigure(0, weight=1)
 
@@ -161,6 +185,11 @@ class SzczegolyDokumentuKosztowego(OknoFormularza):
         pole_xml.grid(row=0, column=0, sticky="nsew", padx=styl.ODSTEP_MALY, pady=styl.ODSTEP_MALY)
         pole_xml.insert("1.0", dokument["xml_oryginalny"])
         pole_xml.configure(state="disabled")
+
+    def _kopiuj(self, tekst: str) -> None:
+        self.clipboard_clear()
+        self.clipboard_append(tekst)
+        pokaz_toast(self, "Skopiowano do schowka.")
 
     def _zmien_status(self, nowy_status: str) -> None:
         self._przycisk_akceptuj.configure(state="disabled")

@@ -106,9 +106,6 @@ class FormularzProduktu(OknoFormularza):
             kontener,
             values=_ETYKIETY_STAWEK,
             variable=self._var_stawka,
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._var_towar = ctk.BooleanVar(value=True)
@@ -148,7 +145,10 @@ class FormularzProduktu(OknoFormularza):
         ).pack(fill="x", pady=(0, styl.ODSTEP_MALY))
 
         przyciski = ctk.CTkFrame(self, fg_color="transparent")
-        przyciski.pack(fill="x", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY))
+        przyciski.pack(
+            side="bottom", before=kontener._parent_frame, fill="x",
+            padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY),
+        )
 
         ctk.CTkButton(
             przyciski,

@@ -41,7 +41,7 @@ class DialogGotowosciJPK(OknoDialogu):
 
         for indeks, pozycja in enumerate(problemy):
             wiersz = ctk.CTkFrame(
-                przewijany, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+                przewijany, **styl.KARTA
             )
             wiersz.grid(row=indeks, column=0, sticky="ew", pady=(0, styl.ODSTEP_MALY))
             wiersz.grid_columnconfigure(0, weight=1)
@@ -52,6 +52,8 @@ class DialogGotowosciJPK(OknoDialogu):
                 font=styl.CZCIONKA_TRESC_POGRUBIONA,
                 text_color=styl.KOLOR_TEKST_GLOWNY,
                 anchor="w",
+                wraplength=500,
+                justify="left",
             ).grid(row=0, column=0, sticky="w", padx=styl.ODSTEP_SREDNI, pady=(styl.ODSTEP_MALY, 0))
 
             ctk.CTkLabel(
@@ -82,8 +84,8 @@ class DialogGotowosciJPK(OknoDialogu):
         ctk.CTkButton(
             pasek_przyciskow,
             text="Kontynuuj mimo to",
-            fg_color=styl.KOLOR_OSTRZEZENIE,
-            hover_color=styl.KOLOR_OSTRZEZENIE,
+            fg_color=styl.KOLOR_OSTRZEZENIE_PRZYCISK,
+            hover_color=styl.KOLOR_OSTRZEZENIE_PRZYCISK,
             command=self._kontynuuj,
         ).grid(row=0, column=1, sticky="ew")
 

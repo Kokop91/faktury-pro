@@ -8,6 +8,7 @@ from gui.widgets_pomocnicze import (
     pokaz_toast,
     ustaw_tekst_ladowania,
 )
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.formularz_kosztu_recznego import FormularzKosztuRecznego
 from gui.windows.szczegoly_dokumentu_kosztowego import SzczegolyDokumentuKosztowego
 from gui.windows.tabela import Tabela
@@ -63,10 +64,6 @@ class WidokDokumentowKosztowych(ctk.CTkFrame):
             values=[_ZAKLADKA_KSEF, _ZAKLADKA_RECZNE],
             variable=self._var_zakladka,
             command=lambda _w: self._na_zmiane_zakladki(),
-            fg_color=styl.KOLOR_KARTA,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
-            unselected_color=styl.KOLOR_KARTA,
         ).grid(row=0, column=1)
 
         # -- pasek narzedzi zakladki "Z KSeF" --------------------------------------------------
@@ -87,7 +84,6 @@ class WidokDokumentowKosztowych(ctk.CTkFrame):
         ctk.CTkOptionMenu(
             self._pasek_ksef, values=self._etykiety_statusow, variable=self._filtr_var,
             command=lambda _wartosc: self._na_zmiane_filtra(),
-            fg_color=styl.KOLOR_AKCENT, button_color=styl.KOLOR_AKCENT, button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=0, column=2, padx=(0, styl.ODSTEP_SREDNI))
 
         self._przycisk_sprawdz = ctk.CTkButton(
@@ -116,10 +112,10 @@ class WidokDokumentowKosztowych(ctk.CTkFrame):
 
         # -- tabele --------------------------------------------------
         self._tabela_ksef = Tabela(
-            self, kolumny=KOLUMNY_KSEF, on_wiersz_kliknij=self._otworz_szczegoly, sortowalne=True,
+            self, kolumny=KOLUMNY_KSEF, kolumna_skracana="kontrahent_nazwa", on_wiersz_kliknij=self._otworz_szczegoly, sortowalne=True,
         )
         self._tabela_reczne = Tabela(
-            self, kolumny=KOLUMNY_RECZNE, on_wiersz_kliknij=self._otworz_koszt_reczny, sortowalne=True,
+            self, kolumny=KOLUMNY_RECZNE, kolumna_skracana="opis", on_wiersz_kliknij=self._otworz_koszt_reczny, sortowalne=True,
         )
 
         self._pokaz_zakladke(odswiez_dane=False)
@@ -225,8 +221,9 @@ class WidokDokumentowKosztowych(ctk.CTkFrame):
 
         uruchom_w_tle(self, zadanie, sukces, blad)
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
-        SzczegolyDokumentuKosztowego(self, dokument_id=wiersz["id"], on_zmiana=self.odswiez)
+        return SzczegolyDokumentuKosztowego(self, dokument_id=wiersz["id"], on_zmiana=self.odswiez)
 
     # -- zakladka "Wprowadzone recznie" --------------------------------------------------
 
@@ -259,5 +256,6 @@ class WidokDokumentowKosztowych(ctk.CTkFrame):
     def _dodaj_koszt_reczny(self) -> None:
         FormularzKosztuRecznego(self, on_zapisano=self.odswiez)
 
+    @jedno_okno
     def _otworz_koszt_reczny(self, wiersz: dict) -> None:
-        FormularzKosztuRecznego(self, on_zapisano=self.odswiez, koszt=wiersz)
+        return FormularzKosztuRecznego(self, on_zapisano=self.odswiez, koszt=wiersz)

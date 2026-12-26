@@ -67,9 +67,6 @@ class FormularzInwentaryzacji(OknoFormularza):
             kontener,
             values=etykiety or ["Brak magazynów"],
             variable=self._var_magazyn,
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         ctk.CTkLabel(
@@ -82,7 +79,7 @@ class FormularzInwentaryzacji(OknoFormularza):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=340,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x")
 
         przyciski = ctk.CTkFrame(self, fg_color="transparent")

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import customtkinter as ctk
 
+from gui.geometria import DopasowaneDoEkranu, ekran_na_caly_pulpit
 from gui import api_client, auth, formatowanie, styl
 from gui.api_client import ApiError
 from gui.ikona_okna import ustaw_ikone
@@ -344,9 +345,6 @@ class KrokUstawienia(_KrokBazowy):
             values=_ETYKIETY_STAWEK_VAT,
             variable=self._var_vat,
             font=styl.CZCIONKA_TRESC,
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         ctk.CTkFrame(self, fg_color=styl.KOLOR_OBRAMOWANIE, height=1).pack(
@@ -403,8 +401,6 @@ class KrokUstawienia(_KrokBazowy):
             values=["Testowe", "Produkcyjne"],
             variable=self._var_srodowisko,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._na_zmiane_srodowiska,
         ).pack(fill="x")
 
@@ -456,7 +452,7 @@ class KrokUstawienia(_KrokBazowy):
         uruchom_w_tle(self, zadanie, sukces, blad)
 
 
-class _Kreator(ctk.CTk):
+class _Kreator(DopasowaneDoEkranu, ctk.CTk):
     """Powloka kreatora - naglowek z numerem kroku, przewijalna tresc kroku
     aktywnego, stopka z nawigacja Wstecz/Pomin/Dalej. Instancje krokow sa
     tworzone LENIWIE i trzymane w pamieci (nie niszczone przy zmianie kroku),
@@ -471,8 +467,6 @@ class _Kreator(ctk.CTk):
         self.ukonczono = False
 
         self.title("Faktury Pro — pierwsze uruchomienie")
-        self.geometry("560x640")
-        self.resizable(False, False)
         self.configure(fg_color=styl.KOLOR_TLO)
         self.protocol("WM_DELETE_WINDOW", self._na_zamkniecie)
 
@@ -487,7 +481,8 @@ class _Kreator(ctk.CTk):
         self._indeks = 0
         self._krok_aktywny: _KrokBazowy | None = None
 
-        naglowek = ctk.CTkFrame(self, fg_color="transparent")
+        kolumna = ekran_na_caly_pulpit(self, 560, 640, pelna_wysokosc=True)
+        naglowek = ctk.CTkFrame(kolumna, fg_color="transparent")
         naglowek.pack(fill="x", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_DUZY, styl.ODSTEP_MALY))
 
         self._etykieta_krok = ctk.CTkLabel(
@@ -507,11 +502,15 @@ class _Kreator(ctk.CTk):
         )
         self._etykieta_podtytul.pack(fill="x", pady=(styl.ODSTEP_MIKRO, 0))
 
-        self._kontener_tresci = ctk.CTkScrollableFrame(self, fg_color="transparent")
+        self._kontener_tresci = ctk.CTkScrollableFrame(kolumna, fg_color="transparent")
         self._kontener_tresci.pack(fill="both", expand=True, padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_MALY)
 
-        stopka = ctk.CTkFrame(self, fg_color="transparent")
-        stopka.pack(fill="x", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_MALY, styl.ODSTEP_DUZY))
+        stopka = ctk.CTkFrame(kolumna, fg_color="transparent")
+        # Przed trescia i od dolu: na niskim ekranie kurczy sie tresc, nie "Dalej".
+        stopka.pack(
+            side="bottom", before=self._kontener_tresci._parent_frame, fill="x",
+            padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_MALY, styl.ODSTEP_DUZY),
+        )
         stopka.grid_columnconfigure(1, weight=1)
 
         self._przycisk_wstecz = ctk.CTkButton(

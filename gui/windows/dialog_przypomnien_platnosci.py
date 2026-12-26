@@ -45,7 +45,7 @@ class DialogPrzypomnienPlatnosci(OknoDialogu):
             self._zaznaczenia.append(zaznaczona)
 
             wiersz = ctk.CTkFrame(
-                przewijany, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+                przewijany, **styl.KARTA
             )
             wiersz.grid(row=indeks, column=0, sticky="ew", pady=(0, styl.ODSTEP_MALY))
             wiersz.grid_columnconfigure(1, weight=1)
@@ -105,8 +105,11 @@ class DialogPrzypomnienPlatnosci(OknoDialogu):
         self._przycisk_wybrane = ctk.CTkButton(
             pasek_przyciskow,
             text="Wyślij wybrane",
-            fg_color=styl.KOLOR_TEKST_DRUGORZEDNY,
-            hover_color=styl.KOLOR_TEKST_GLOWNY,
+            fg_color="transparent",
+            border_width=1,
+            border_color=styl.KOLOR_OBRAMOWANIE,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+            hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
             command=self._wyslij_wybrane,
         )
         self._przycisk_wybrane.grid(row=0, column=1, sticky="ew", padx=(0, styl.ODSTEP_MALY))

@@ -3,6 +3,7 @@ import customtkinter as ctk
 from gui import api_client, formatowanie, styl
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.szczegoly_faktury import SzczegolyFaktury
 from gui.windows.tabela import Tabela
 
@@ -52,7 +53,7 @@ class WidokNaleznosci(ctk.CTkFrame):
         )
 
         self._tabela = Tabela(
-            self, kolumny=KOLUMNY, on_wiersz_kliknij=self._otworz_szczegoly
+            self, kolumny=KOLUMNY, kolumna_skracana="klient", on_wiersz_kliknij=self._otworz_szczegoly
         )
         self._tabela.grid(
             row=2,
@@ -121,9 +122,10 @@ class WidokNaleznosci(ctk.CTkFrame):
 
         uruchom_w_tle(self, zadanie, sukces, blad, wskaznik=self._tabela)
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
         nazwa_klienta = self._klienci_wg_id.get(wiersz["klient_id"])
-        SzczegolyFaktury(
+        return SzczegolyFaktury(
             self,
             faktura_id=wiersz["id"],
             nazwa_klienta=nazwa_klienta,

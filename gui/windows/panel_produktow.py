@@ -3,9 +3,11 @@ from decimal import Decimal
 import customtkinter as ctk
 
 from gui import api_client, formatowanie, ikony, nastawienia, styl
+from gui.geometria import zawijaj_naglowek
 from gui.eksport_csv import eksportuj_do_csv
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu, ustaw_tekst_ladowania
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.dialog_importu_produktow import DialogImportuProduktow
 from gui.windows.formularz_produktu import FormularzProduktu
 from gui.windows.szczegoly_produktu import SzczegolyProduktu
@@ -86,9 +88,6 @@ class PanelProduktow(ctk.CTkFrame):
             values=OPCJE_FILTRA,
             variable=self._var_filtr,
             command=lambda wartosc: self._na_zmiane_filtra(wartosc),
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=0, column=1, sticky="w")
 
         self._pole_szukaj = ctk.CTkEntry(
@@ -135,6 +134,7 @@ class PanelProduktow(ctk.CTkFrame):
             hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._otworz_formularz,
         ).grid(row=0, column=5)
+        zawijaj_naglowek(pasek_naglowka)
 
         sortowanie_zapisane = nastawienia.wczytaj(_KLUCZ_SORTOWANIE)
         sortowanie_poczatkowe = (
@@ -142,7 +142,7 @@ class PanelProduktow(ctk.CTkFrame):
         )
         self._tabela = Tabela(
             self,
-            kolumny=KOLUMNY,
+            kolumny=KOLUMNY, kolumna_skracana="nazwa",
             on_wiersz_kliknij=self._otworz_szczegoly,
             sortowalne=True,
             sortowanie_poczatkowe=sortowanie_poczatkowe,
@@ -272,14 +272,17 @@ class PanelProduktow(ctk.CTkFrame):
         ilosc = self._ilosc_wg_produktu.get(produkt["id"], Decimal("0"))
         return formatowanie.formatuj_ilosc(ilosc, produkt["jednostka_miary"])
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzProduktu(self, on_zapisano=self.odswiez)
+        return FormularzProduktu(self, on_zapisano=self.odswiez)
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
-        SzczegolyProduktu(self, produkt_id=wiersz["id"])
+        return SzczegolyProduktu(self, produkt_id=wiersz["id"])
 
+    @jedno_okno
     def _otworz_import_csv(self) -> None:
-        DialogImportuProduktow(self, on_zaimportowano=self.odswiez)
+        return DialogImportuProduktow(self, on_zaimportowano=self.odswiez)
 
     def _eksportuj_csv(self) -> None:
         ustaw_tekst_ladowania(self._przycisk_eksportuj, True, "Eksportuj do CSV", "Wczytywanie...")

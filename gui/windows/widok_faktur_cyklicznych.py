@@ -3,6 +3,7 @@ import customtkinter as ctk
 from gui import api_client, formatowanie, ikony, nastawienia, styl
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.formularz_szablonu_cyklicznego import FormularzSzablonuCyklicznego
 from gui.windows.szczegoly_szablonu_cyklicznego import SzczegolySzablonuCyklicznego
 from gui.windows.tabela import Tabela
@@ -70,7 +71,7 @@ class WidokFakturCyklicznych(ctk.CTkFrame):
         )
         self._tabela = Tabela(
             self,
-            kolumny=KOLUMNY,
+            kolumny=KOLUMNY, kolumna_skracana="klient",
             on_wiersz_kliknij=self._otworz_szczegoly,
             sortowalne=True,
             sortowanie_poczatkowe=sortowanie_poczatkowe,
@@ -144,8 +145,10 @@ class WidokFakturCyklicznych(ctk.CTkFrame):
             szablony, formatery=formatery, kolory=kolory, klucze_sortowania=klucze_sortowania
         )
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
-        SzczegolySzablonuCyklicznego(self, szablon_id=wiersz["id"], on_zmiana=self.odswiez)
+        return SzczegolySzablonuCyklicznego(self, szablon_id=wiersz["id"], on_zmiana=self.odswiez)
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzSzablonuCyklicznego(self, on_zapisano=self.odswiez)
+        return FormularzSzablonuCyklicznego(self, on_zapisano=self.odswiez)

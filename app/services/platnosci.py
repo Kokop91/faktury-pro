@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import Faktura, PlatnoscFaktury
 from app.models.enums import StatusFaktury
 from app.schemas.faktura import FakturaOut, PlatnoscCreate
+from app.services import ksef_service
 from app.services.faktury import pobierz_fakture
 
 # Faktury w tych statusach nie maja jeszcze wystawionego zobowiazania platniczego
@@ -61,6 +62,8 @@ def zbuduj_fakture_out(faktura: Faktura, dzisiaj: date | None = None) -> Faktura
     # instancji ORM, SQLAlchemy nie sledzi go w unit-of-work, wiec nic nie zapisze.
     faktura.status_efektywny = oblicz_status_efektywny(faktura, dzisiaj or date.today())
     faktura.ma_upo = faktura.upo_xml is not None
+    faktura.ma_xml_ksef = faktura.ksef_xml is not None
+    faktura.ksef_w_trakcie = ksef_service.czy_w_trakcie(faktura.id)
     return FakturaOut.model_validate(faktura)
 
 

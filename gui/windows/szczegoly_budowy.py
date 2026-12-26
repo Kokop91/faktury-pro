@@ -4,6 +4,7 @@ import customtkinter as ctk
 
 from gui import api_client, formatowanie, styl
 from gui.watki import uruchom_w_tle
+from gui.geometria import uklad_szczegolow
 from gui.widgets_pomocnicze import komunikat_bledu
 from gui.windows.baza_formularza import OknoDialogu
 from gui.windows.formularz_budowy import FormularzBudowy
@@ -66,12 +67,12 @@ class SzczegolyBudowy(OknoDialogu):
         uruchom_w_tle(self, zadanie, sukces, blad)
 
     def _zbuduj_widok(self, podsumowanie: dict) -> None:
+        tresc, _stopka = uklad_szczegolow(self)
         budowa = podsumowanie["budowa"]
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(4, weight=1)
-        self.grid_rowconfigure(6, weight=1)
+        tresc.grid_rowconfigure(4, weight=1)
+        tresc.grid_rowconfigure(6, weight=1)
 
-        naglowek = ctk.CTkFrame(self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA)
+        naglowek = ctk.CTkFrame(tresc, **styl.KARTA)
         naglowek.grid(row=0, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY)
 
         wiersz_tytulu = ctk.CTkFrame(naglowek, fg_color="transparent")
@@ -114,7 +115,7 @@ class SzczegolyBudowy(OknoDialogu):
         ).pack(side="left")
 
         podsumowania_kwot = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         podsumowania_kwot.grid(row=1, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_SREDNI))
         for etykieta, wartosc_grosze in [
@@ -130,12 +131,12 @@ class SzczegolyBudowy(OknoDialogu):
                 wiersz, text=formatowanie.formatuj_kwote(wartosc_grosze), font=styl.CZCIONKA_TRESC_POGRUBIONA,
                 text_color=styl.KOLOR_TEKST_GLOWNY,
             ).pack(side="right")
-        ctk.CTkFrame(podsumowania_kwot, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(podsumowania_kwot, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
         ctk.CTkLabel(
-            self, text="Dokumenty magazynowe", font=styl.NAGLOWEK_2, text_color=styl.KOLOR_TEKST_GLOWNY,
+            tresc, text="Dokumenty magazynowe", font=styl.NAGLOWEK_2, text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=3, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
-        tabela_dokumentow = Tabela(self, kolumny=KOLUMNY_DOKUMENTOW, on_wiersz_kliknij=self._otworz_dokument)
+        tabela_dokumentow = Tabela(tresc, kolumny=KOLUMNY_DOKUMENTOW, on_wiersz_kliknij=self._otworz_dokument)
         tabela_dokumentow.grid(row=4, column=0, sticky="nsew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_SREDNI))
         tabela_dokumentow.ustaw_dane(
             podsumowanie["dokumenty_magazynowe"],
@@ -149,9 +150,9 @@ class SzczegolyBudowy(OknoDialogu):
         )
 
         ctk.CTkLabel(
-            self, text="Oferty", font=styl.NAGLOWEK_2, text_color=styl.KOLOR_TEKST_GLOWNY,
+            tresc, text="Oferty", font=styl.NAGLOWEK_2, text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=5, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
-        tabela_ofert = Tabela(self, kolumny=KOLUMNY_OFERT, on_wiersz_kliknij=self._otworz_oferte)
+        tabela_ofert = Tabela(tresc, kolumny=KOLUMNY_OFERT, on_wiersz_kliknij=self._otworz_oferte)
         tabela_ofert.grid(row=6, column=0, sticky="nsew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY))
         tabela_ofert.ustaw_dane(
             podsumowanie["oferty"],

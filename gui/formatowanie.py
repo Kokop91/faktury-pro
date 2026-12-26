@@ -342,6 +342,10 @@ def formatuj_data_czas(wartosc) -> str:
             wartosc = datetime.fromisoformat(wartosc)
         except ValueError:
             return wartosc
+    # Znacznik ze strefa (np. UTC w rejestrze profili) pokazujemy w czasie
+    # lokalnym; bez strefy zostaje tak, jak zapisany.
+    if wartosc.tzinfo is not None:
+        wartosc = wartosc.astimezone()
     return wartosc.strftime("%d.%m.%Y %H:%M")
 
 
@@ -442,3 +446,9 @@ def grosze_do_wpisu(grosze: int) -> str:
     zlote, reszta = divmod(abs(grosze), 100)
     tekst = f"{zlote},{reszta:02d}"
     return f"-{tekst}" if grosze < 0 else tekst
+
+
+def tytul_przelewu(numer_faktury: str, numer_ksef: str) -> str:
+    """Numer KSeF na poczatku - gdy tytul nie miesci sie w 140 znakach
+    (limit przelewu), obcinany jest numer faktury."""
+    return f"KSeF {numer_ksef}, faktura {numer_faktury}"[:140]

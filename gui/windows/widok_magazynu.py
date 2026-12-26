@@ -31,12 +31,6 @@ class WidokMagazynu(ctk.CTkFrame):
         self._tabview = ctk.CTkTabview(
             self,
             fg_color=styl.KOLOR_TLO,
-            segmented_button_fg_color=styl.KOLOR_KARTA,
-            segmented_button_selected_color=styl.KOLOR_AKCENT,
-            segmented_button_selected_hover_color=styl.KOLOR_AKCENT_HOVER,
-            segmented_button_unselected_color=styl.KOLOR_KARTA,
-            segmented_button_unselected_hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
-            text_color=styl.KOLOR_TEKST_GLOWNY,
         )
         self._tabview.grid(
             row=1,

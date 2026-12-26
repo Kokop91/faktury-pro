@@ -4,6 +4,7 @@ import customtkinter as ctk
 
 from gui import api_client, formatowanie, styl
 from gui.watki import uruchom_w_tle
+from gui.geometria import uklad_szczegolow
 from gui.widgets_pomocnicze import komunikat_bledu, pokaz_toast, ustaw_tekst_ladowania
 from gui.windows.baza_formularza import OknoFormularza
 from gui.windows.tabela import Tabela
@@ -57,10 +58,10 @@ class SzczegolyProduktu(OknoFormularza):
         uruchom_w_tle(self, zadanie, sukces, blad)
 
     def _zbuduj_widok(self, produkt: dict, historia: list[dict]) -> None:
-        self.grid_columnconfigure(0, weight=1)
+        tresc, _stopka = uklad_szczegolow(self)
 
         naglowek = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         naglowek.grid(
             row=0, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY
@@ -144,28 +145,28 @@ class SzczegolyProduktu(OknoFormularza):
         )
         self._przycisk_koszt_zakupu.pack(side="left")
 
-        ctk.CTkFrame(naglowek, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(naglowek, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
         if not produkt["jest_magazynowy"]:
-            self.grid_rowconfigure(0, weight=1)
+            tresc.grid_rowconfigure(0, weight=1)
             ctk.CTkLabel(
-                self,
+                tresc,
                 text="Usługi nie mają stanu magazynowego ani historii ruchów.",
                 font=styl.CZCIONKA_TRESC,
                 text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             ).grid(row=1, column=0, pady=(0, styl.ODSTEP_DUZY))
             return
 
-        self.grid_rowconfigure(2, weight=1)
+        tresc.grid_rowconfigure(2, weight=1)
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Historia ruchów",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=1, column=0, sticky="w", padx=styl.ODSTEP_DUZY)
 
-        tabela = Tabela(self, kolumny=KOLUMNY_HISTORII)
+        tabela = Tabela(tresc, kolumny=KOLUMNY_HISTORII)
         tabela.grid(
             row=2,
             column=0,

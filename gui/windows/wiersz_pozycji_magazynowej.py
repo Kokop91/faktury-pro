@@ -47,9 +47,6 @@ class WierszPozycjiMagazynowej(ctk.CTkFrame):
             self,
             values=etykiety_produktow or ["Brak towarów magazynowych"],
             variable=self._var_produkt,
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=0, column=0, sticky="ew", padx=(styl.ODSTEP_MALY, styl.ODSTEP_MIKRO), pady=styl.ODSTEP_MALY)
 
         self.pole_ilosc = ctk.CTkEntry(

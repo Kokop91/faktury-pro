@@ -8,6 +8,7 @@ polaczenia z baza/backendem, ktore jeszcze w ogole nie sa uruchomione.
 
 import customtkinter as ctk
 
+from gui.geometria import DopasowaneDoEkranu, ekran_na_caly_pulpit
 from gui import formatowanie, profile_rejestr, styl
 from gui.ikona_okna import ustaw_ikone
 
@@ -18,18 +19,17 @@ class WynikWyboruProfilu:
         self.nowy = nowy
 
 
-class _EkranWyboruProfilu(ctk.CTk):
+class _EkranWyboruProfilu(DopasowaneDoEkranu, ctk.CTk):
     def __init__(self):
         super().__init__()
         ustaw_ikone(self)
         self.wynik: WynikWyboruProfilu | None = None
 
         self.title("Faktury Pro — wybierz firmę")
-        self.geometry("480x580")
-        self.resizable(False, False)
         self.configure(fg_color=styl.KOLOR_TLO)
 
-        kontener = ctk.CTkFrame(self, fg_color="transparent")
+        kolumna = ekran_na_caly_pulpit(self, 480, 580, pelna_wysokosc=True)
+        kontener = ctk.CTkFrame(kolumna, fg_color="transparent")
         kontener.pack(fill="both", expand=True, padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY)
 
         ctk.CTkLabel(
@@ -54,7 +54,7 @@ class _EkranWyboruProfilu(ctk.CTk):
             fg_color=styl.KOLOR_AKCENT,
             hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._dodaj_nowa,
-        ).pack(fill="x")
+        ).pack(side="bottom", before=self._lista._parent_frame, fill="x")
 
         self._zbuduj_liste()
 

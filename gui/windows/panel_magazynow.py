@@ -3,6 +3,7 @@ import customtkinter as ctk
 from gui import api_client, ikony, styl
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.formularz_magazynu import FormularzMagazynu
 from gui.windows.tabela import Tabela
 
@@ -36,7 +37,7 @@ class PanelMagazynow(ctk.CTkFrame):
             command=self._otworz_formularz,
         ).grid(row=0, column=1)
 
-        self._tabela = Tabela(self, kolumny=KOLUMNY)
+        self._tabela = Tabela(self, kolumny=KOLUMNY, kolumna_skracana="nazwa")
         self._tabela.grid(row=1, column=0, sticky="nsew")
 
     def odswiez(self) -> None:
@@ -51,5 +52,6 @@ class PanelMagazynow(ctk.CTkFrame):
 
         uruchom_w_tle(self, zadanie, sukces, blad, wskaznik=self._tabela)
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzMagazynu(self, on_zapisano=self.odswiez)
+        return FormularzMagazynu(self, on_zapisano=self.odswiez)

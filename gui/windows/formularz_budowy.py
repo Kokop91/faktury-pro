@@ -87,8 +87,6 @@ class FormularzBudowy(OknoFormularza):
             values=[ETYKIETA_AKTYWNA, ETYKIETA_ZAKONCZONA],
             variable=self._var_status,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x")
 
         if budowa is not None:
@@ -106,7 +104,10 @@ class FormularzBudowy(OknoFormularza):
             self._przycisk_dezaktywuj.pack(fill="x", pady=(styl.ODSTEP_SREDNI, 0))
 
         przyciski = ctk.CTkFrame(self, fg_color="transparent")
-        przyciski.pack(fill="x", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY))
+        przyciski.pack(
+            side="bottom", before=kontener, fill="x",
+            padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY),
+        )
 
         ctk.CTkButton(
             przyciski, text="Anuluj", fg_color="transparent", border_width=1,

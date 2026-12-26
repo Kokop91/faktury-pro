@@ -28,6 +28,7 @@ from gui.widgets_pomocnicze import (
     pokaz_alert,
     pokaz_toast,
     potwierdz,
+    skroc_sciezke,
     ustaw_tekst_ladowania,
 )
 from gui.windows.dialog_kopii_zapasowej import (
@@ -111,7 +112,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_wygladu(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -145,8 +146,6 @@ class WidokUstawien(ctk.CTkFrame):
             values=list(nastawienia.ETYKIETY_TRYBOW_WYGLADU.values()),
             variable=self._var_tryb,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._zmien_tryb_wygladu,
         ).pack(fill="x")
 
@@ -161,7 +160,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_firmy(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -250,8 +249,7 @@ class WidokUstawien(ctk.CTkFrame):
         self._var_domyslna_stawka_vat = ctk.StringVar(value=formatowanie.ETYKIETY_STAWEK_VAT["23"])
         ctk.CTkOptionMenu(
             wewnatrz, values=_ETYKIETY_STAWEK_VAT, variable=self._var_domyslna_stawka_vat,
-            font=styl.CZCIONKA_TRESC, fg_color=styl.KOLOR_AKCENT, button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
+            font=styl.CZCIONKA_TRESC,
         ).pack(fill="x", pady=(0, styl.ODSTEP_MALY))
 
         # -- domyslne warunki handlowe (Faza 29) - podstawiane automatycznie
@@ -280,8 +278,6 @@ class WidokUstawien(ctk.CTkFrame):
             values=[ETYKIETA_OSTRZEGAJ, ETYKIETA_BLOKUJ],
             variable=self._var_tryb_blokady,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x", pady=(0, styl.ODSTEP_MALY))
 
         # -- dane do JPK_V7 (Faza 13) - forma prawna okresla ksztalt sekcji
@@ -303,8 +299,6 @@ class WidokUstawien(ctk.CTkFrame):
             values=[ETYKIETA_JDG, ETYKIETA_SPOLKA],
             variable=self._var_typ_podatnika,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._na_zmiane_typ_podatnika,
         ).pack(fill="x", pady=(0, styl.ODSTEP_MALY))
 
@@ -568,7 +562,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_backupu(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -603,7 +597,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._etykieta_pola(wewnatrz, "Kiedy wykonywać kopię")
@@ -613,8 +607,6 @@ class WidokUstawien(ctk.CTkFrame):
             values=[ETYKIETA_BACKUP_PYTAJ, ETYKIETA_BACKUP_AUTOMATYCZNY],
             variable=self._var_tryb_backupu,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._na_zmiane_trybu_backupu,
         ).pack(fill="x", pady=(0, styl.ODSTEP_MIKRO))
         self._etykieta_opis_trybu_backupu = ctk.CTkLabel(
@@ -632,6 +624,9 @@ class WidokUstawien(ctk.CTkFrame):
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY, anchor="w",
         )
         self._etykieta_katalog_backupu.grid(row=0, column=0, sticky="ew", padx=(0, styl.ODSTEP_MALY))
+        self._etykieta_katalog_backupu.configure(justify="left")
+        # Dluga sciezka (takze bez spacji) zawija sie w szerokosci kolumny.
+        wiersz_katalog.bind("<Configure>", self._zawin_katalog_backupu, add="+")
         ctk.CTkButton(
             wiersz_katalog, text="Wybierz folder...", font=styl.CZCIONKA_DROBNA, width=110,
             fg_color="transparent", border_width=1, border_color=styl.KOLOR_OBRAMOWANIE,
@@ -668,7 +663,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_MALY))
         ctk.CTkButton(
             wewnatrz,
@@ -702,7 +697,7 @@ class WidokUstawien(ctk.CTkFrame):
 
         katalog = stan["katalog_docelowy"]
         if katalog:
-            self._etykieta_katalog_backupu.configure(text=katalog, text_color=styl.KOLOR_TEKST_GLOWNY)
+            self._etykieta_katalog_backupu.configure(text=skroc_sciezke(katalog), text_color=styl.KOLOR_TEKST_GLOWNY)
         else:
             self._etykieta_katalog_backupu.configure(text="Nie wybrano", text_color=styl.KOLOR_TEKST_DRUGORZEDNY)
 
@@ -742,6 +737,13 @@ class WidokUstawien(ctk.CTkFrame):
             on_anulowano=self._odswiez_stan_backupu,
         )
 
+    def _zawin_katalog_backupu(self, zdarzenie) -> None:
+        etykieta = self._etykieta_katalog_backupu
+        # 110 to przycisk "Wybierz folder..." obok.
+        szerokosc = max(150, int(zdarzenie.width / etykieta._get_widget_scaling()) - 110 - 2 * styl.ODSTEP_SREDNI)
+        if etykieta.cget("wraplength") != szerokosc:
+            etykieta.configure(wraplength=szerokosc)
+
     def _wybierz_katalog_backupu(self) -> None:
         katalog = filedialog.askdirectory(parent=self, title="Wybierz lokalizację kopii zapasowych")
         if not katalog:
@@ -761,7 +763,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_integracji_gus(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -790,7 +792,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._etykieta_pola(wewnatrz, "Środowisko")
@@ -800,8 +802,6 @@ class WidokUstawien(ctk.CTkFrame):
             values=["Testowe", "Produkcyjne"],
             variable=self._var_srodowisko_gus,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x", pady=(0, styl.ODSTEP_MALY))
 
         self._etykieta_pola(wewnatrz, "Klucz produkcyjny")
@@ -887,7 +887,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_ksef(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -923,7 +923,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._etykieta_pola(wewnatrz, "Środowisko")
@@ -933,8 +933,6 @@ class WidokUstawien(ctk.CTkFrame):
             values=["Testowe", "Produkcyjne"],
             variable=self._var_srodowisko_ksef,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._na_zmiane_srodowiska_ksef,
         )
         self._przelacznik_srodowiska_ksef.pack(fill="x", pady=(0, styl.ODSTEP_MALY))
@@ -1132,7 +1130,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_status_integracji(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -1160,10 +1158,10 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
-        self._ramka_statusow_integracji = ctk.CTkFrame(wewnatrz, fg_color="transparent")
+        self._ramka_statusow_integracji = ctk.CTkFrame(wewnatrz, fg_color="transparent", height=1)
         self._ramka_statusow_integracji.pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
         self._etykiety_statusow_integracji: list[ctk.CTkLabel] = []
 
@@ -1221,7 +1219,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_email(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -1245,7 +1243,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._banner_email = Banner(wewnatrz)
@@ -1269,8 +1267,6 @@ class WidokUstawien(ctk.CTkFrame):
             values=["STARTTLS", "SSL", "Brak"],
             variable=self._var_email_szyfrowanie,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x", pady=(0, styl.ODSTEP_MALY))
 
         self._etykieta_pola(wewnatrz, "Użytkownik (login)")
@@ -1405,7 +1401,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_przypomnien(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -1433,7 +1429,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._banner_przypomnienia = Banner(wewnatrz)
@@ -1481,7 +1477,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._przycisk_przypomnienia_zapisz = ctk.CTkButton(
@@ -1563,7 +1559,7 @@ class WidokUstawien(ctk.CTkFrame):
         dokumentow magazynowych/ZDD - mirror _zbuduj_karte_przypomnien powyzej,
         bez harmonogramu (wysylka jest zawsze reczna, per dokument)."""
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -1591,7 +1587,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._banner_wysylka_dokumentow = Banner(wewnatrz)
@@ -1620,7 +1616,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._przycisk_wysylka_dokumentow_zapisz = ctk.CTkButton(
@@ -1678,7 +1674,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_hasla(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -1772,7 +1768,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_o_aplikacji(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -2143,7 +2139,7 @@ class WidokUstawien(ctk.CTkFrame):
 
     def _zbuduj_karte_diagnostyki(self, master) -> None:
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(pady=(0, styl.ODSTEP_SREDNI), fill="x")
 
@@ -2182,7 +2178,7 @@ class WidokUstawien(ctk.CTkFrame):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=320,
-            justify="left",
+            justify="left", anchor="w",
         ).pack(fill="x", pady=(0, styl.ODSTEP_SREDNI))
 
         self._przycisk_diagnostyka = ctk.CTkButton(
@@ -2234,7 +2230,7 @@ class WidokUstawien(ctk.CTkFrame):
             return
 
         karta = ctk.CTkFrame(
-            master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            master, **styl.KARTA
         )
         karta.pack(fill="x")
 

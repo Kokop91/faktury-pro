@@ -73,7 +73,7 @@ class DialogImportuProduktow(DialogImportuCsv):
         return _POLA
 
     def zbuduj_dodatkowe_opcje_mapowania(self, master) -> None:
-        ramka = ctk.CTkFrame(master, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA)
+        ramka = ctk.CTkFrame(master, **styl.KARTA)
         ramka.grid(
             row=len(_POLA) + 1, column=0, columnspan=2, sticky="ew", pady=(styl.ODSTEP_SREDNI, 0)
         )
@@ -104,8 +104,6 @@ class DialogImportuProduktow(DialogImportuCsv):
             values=[_ETYKIETA_USLUGA, _ETYKIETA_TOWAR],
             variable=self._var_domyslny_typ,
             font=styl.CZCIONKA_TRESC,
-            selected_color=styl.KOLOR_AKCENT,
-            selected_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(fill="x", padx=styl.ODSTEP_SREDNI, pady=(0, styl.ODSTEP_SREDNI))
 
     def koerencja_wiersza(self, surowe: dict[str, str]) -> tuple[dict | None, str | None]:

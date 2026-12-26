@@ -127,7 +127,7 @@ class WierszPozycji(ctk.CTkFrame):
         self.pole_nazwa.delete(0, "end")
         self.pole_nazwa.insert(0, pozycja["nazwa"])
         self.pole_ilosc.delete(0, "end")
-        self.pole_ilosc.insert(0, str(pozycja["ilosc"]).replace(".", ","))
+        self.pole_ilosc.insert(0, formatowanie.formatuj_ilosc(pozycja["ilosc"]))
         self.pole_jednostka.delete(0, "end")
         self.pole_jednostka.insert(0, pozycja["jednostka_miary"])
         self.pole_cena.delete(0, "end")

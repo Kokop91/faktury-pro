@@ -127,8 +127,8 @@ class DialogPotwierdzenia(OknoDialogu):
         )
         przycisk_nie.grid(row=0, column=0, sticky="ew", padx=(0, styl.ODSTEP_MALY))
 
-        kolor_tak = styl.KOLOR_BLAD if niebezpieczne else styl.KOLOR_AKCENT
-        hover_tak = styl.KOLOR_BLAD if niebezpieczne else styl.KOLOR_AKCENT_HOVER
+        kolor_tak = styl.KOLOR_BLAD_PRZYCISK if niebezpieczne else styl.KOLOR_AKCENT
+        hover_tak = styl.KOLOR_BLAD_PRZYCISK if niebezpieczne else styl.KOLOR_AKCENT_HOVER
         przycisk_tak = ctk.CTkButton(
             pasek, text=tekst_tak, fg_color=kolor_tak, hover_color=hover_tak,
             command=self._na_tak,
@@ -181,6 +181,14 @@ def ustaw_tekst_ladowania(
     )
 
 
+def skroc_sciezke(sciezka: str, maks: int = 90) -> str:
+    """Bardzo dluga sciezka do wyswietlenia: poczatek i koniec z wielokropkiem."""
+    if len(sciezka) <= maks:
+        return sciezka
+    poczatek = maks // 3
+    return f"{sciezka[:poczatek]}…{sciezka[-(maks - poczatek - 1):]}"
+
+
 class Banner(ctk.CTkFrame):
     """Nieblokujacy banner bledu walidacji, osadzony w formularzu (Faza 16C,
     punkt 2) - w odroznieniu od messagebox.showerror nie przerywa pracy
@@ -188,7 +196,7 @@ class Banner(ctk.CTkFrame):
     (pack lub grid) przez `ustaw_geometrie`, bo Banner nie wie, ktorego
     menedzera geometrii uzywa konkretny formularz."""
 
-    def __init__(self, master):
+    def __init__(self, master, wraplength: int = 560):
         super().__init__(
             master, fg_color=styl.KOLOR_BLAD_TLO, corner_radius=styl.PROMIEN_NAROZNIKA
         )
@@ -199,7 +207,7 @@ class Banner(ctk.CTkFrame):
             text_color=styl.KOLOR_BLAD,
             anchor="w",
             justify="left",
-            wraplength=560,
+            wraplength=wraplength,
         )
         self._etykieta.pack(
             fill="x", padx=styl.ODSTEP_SREDNI, pady=styl.ODSTEP_MALY
@@ -380,7 +388,7 @@ def pokaz_toast(widget, tekst: str, typ: str = "sukces") -> None:
         font=styl.CZCIONKA_TRESC,
         text_color=kolor_tekstu,
         wraplength=420,
-        justify="left",
+        justify="left", anchor="w",
     ).pack(padx=styl.ODSTEP_SREDNI, pady=styl.ODSTEP_MALY)
     toast.place(relx=1.0, rely=1.0, x=-styl.ODSTEP_DUZY, y=-styl.ODSTEP_DUZY, anchor="se")
 

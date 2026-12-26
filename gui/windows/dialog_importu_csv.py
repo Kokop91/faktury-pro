@@ -233,9 +233,6 @@ class DialogImportuCsv(OknoFormularza):
                 przewijany,
                 values=opcje,
                 variable=zmienna,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
             ).grid(row=indeks, column=1, sticky="ew", pady=(0, styl.ODSTEP_MALY))
             self._zmienne_mapowania[klucz] = zmienna
 
@@ -435,7 +432,7 @@ class DialogImportuCsv(OknoFormularza):
             ).pack(fill="x", pady=(0, styl.ODSTEP_MALY))
 
             lista = ctk.CTkScrollableFrame(
-                self._tresc, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+                self._tresc, **styl.KARTA
             )
             lista.pack(fill="both", expand=True, pady=(0, styl.ODSTEP_MALY))
 

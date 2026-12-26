@@ -40,6 +40,7 @@ to zwykle narzedzia klienckie laczace sie po DATABASE_URL, ktore appka i tak
 juz ma pod reka.
 """
 import base64
+import contextlib
 import io
 import json
 import os
@@ -213,6 +214,22 @@ def wykonaj_backup_automatyczny() -> Path:
 
 # -- tworzenie kopii ----------------------------------------------------
 
+# Klasyczny limit sciezki Windows (MAX_PATH) i dlugosc nazwy pliku kopii.
+MAKS_SCIEZKA_WINDOWS = 259
+_DLUGOSC_NAZWY_KOPII = len("faktury-pro-backup-RRRR-MM-DD_GGMMSS.fpbk")
+
+
+def _blad_zapisu(katalog: Path) -> BladKopiiZapasowej:
+    if len(str(katalog)) + 1 + _DLUGOSC_NAZWY_KOPII > MAKS_SCIEZKA_WINDOWS:
+        return BladKopiiZapasowej(
+            "Ścieżka folderu kopii jest zbyt długa dla systemu Windows. "
+            "Wybierz w Ustawieniach folder o krótszej ścieżce, np. bezpośrednio na dysku."
+        )
+    return BladKopiiZapasowej(
+        "Nie udało się zapisać kopii w wybranym folderze. Sprawdź, czy dysk jest "
+        "podłączony, jest na nim miejsce i masz prawo zapisu, albo wybierz inny folder."
+    )
+
 
 def wykonaj_backup(katalog_docelowy: Path, haslo: str) -> Path:
     """Tworzy zaszyfrowany plik kopii zapasowej w `katalog_docelowy`. Zwraca
@@ -220,7 +237,10 @@ def wykonaj_backup(katalog_docelowy: Path, haslo: str) -> Path:
     komunikatem, jesli pg_dump sie nie powiedzie. Dziala na ZYWEJ bazie (MVCC
     - pg_dump nie wymaga wylacznego dostepu ani zatrzymania appki)."""
     katalog_docelowy = Path(katalog_docelowy)
-    katalog_docelowy.mkdir(parents=True, exist_ok=True)
+    try:
+        katalog_docelowy.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise _blad_zapisu(katalog_docelowy) from e
 
     with tempfile.TemporaryDirectory(prefix="fpro-backup-") as tmp_tekst:
         tmp = Path(tmp_tekst)
@@ -236,11 +256,19 @@ def wykonaj_backup(katalog_docelowy: Path, haslo: str) -> Path:
 
         znacznik_czasu = datetime.now().strftime("%Y-%m-%d_%H%M%S")
         docelowy = katalog_docelowy / f"faktury-pro-backup-{znacznik_czasu}.fpbk"
-        with open(docelowy, "wb") as f:
-            f.write(MAGIC)
-            f.write(WERSJA_FORMATU.to_bytes(1, "big"))
-            f.write(sol)
-            f.write(token)
+        utworzony = False
+        try:
+            with open(docelowy, "wb") as f:
+                utworzony = True
+                f.write(MAGIC)
+                f.write(WERSJA_FORMATU.to_bytes(1, "big"))
+                f.write(sol)
+                f.write(token)
+        except OSError as e:
+            if utworzony:  # niepelny plik nie moze udawac kopii
+                with contextlib.suppress(OSError):
+                    docelowy.unlink()
+            raise _blad_zapisu(katalog_docelowy) from e
 
     _oznacz_wykonany_backup()
     return docelowy

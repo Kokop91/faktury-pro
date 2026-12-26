@@ -8,6 +8,7 @@ from gui import api_client, formatowanie, styl
 from gui.drukowanie import drukuj_pdf
 from gui.integracje_gui import sprawdz_biala_liste
 from gui.watki import uruchom_w_tle
+from gui.geometria import uklad_szczegolow, zawijaj_pasek
 from gui.widgets_pomocnicze import (
     etykieta_srodowiska_ksef,
     komunikat_bledu,
@@ -67,6 +68,27 @@ STATUSY_BLOKUJACE_PLATNOSC = frozenset({"robocza", "anulowana"})
 STATUSY_NIEUZYTECZNE_DLA_WZ = frozenset({"robocza", "anulowana"})
 
 
+def akcje_ksef(faktura: dict) -> tuple[bool, bool]:
+    """(czy pokazac wysylke, czy pokazac sprawdzenie statusu). Dopoki serwer
+    pracuje nad faktura albo wynik jest nieznany, wysylki nie ma."""
+    status_ksef = faktura["status_ksef"]
+    w_trakcie = faktura.get("ksef_w_trakcie", False)
+    wyslij = (
+        not w_trakcie
+        and faktura["status"] not in ("robocza", "anulowana")
+        and status_ksef in ("nie_wyslana", "odrzucona")
+    )
+    sprawdz = (
+        w_trakcie
+        or status_ksef == "wysylanie_w_toku"
+        or (
+            status_ksef == "przyjeta"
+            and not (faktura.get("ma_upo") and faktura.get("ma_xml_ksef"))
+        )
+    )
+    return wyslij, sprawdz
+
+
 class SzczegolyFaktury(OknoFormularza):
     def __init__(
         self,
@@ -77,7 +99,7 @@ class SzczegolyFaktury(OknoFormularza):
     ):
         super().__init__(master)
         self.title("Szczegóły faktury")
-        self.geometry("820x780")
+        self.geometry("960x780")
 
         self._faktura_id = faktura_id
         self._faktura: dict | None = None
@@ -171,11 +193,11 @@ class SzczegolyFaktury(OknoFormularza):
         uruchom_w_tle(self, zadanie, sukces, blad)
 
     def _zbuduj_widok(self, faktura: dict) -> None:
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
+        tresc, stopka = uklad_szczegolow(self)
+        tresc.grid_rowconfigure(2, weight=1)
 
         naglowek = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         naglowek.grid(
             row=0, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY
@@ -231,6 +253,14 @@ class SzczegolyFaktury(OknoFormularza):
                 styl.KOLOR_OSTRZEZENIE if faktura.get("wymaga_mpp") else None,
             ),
         ]
+        if faktura.get("ksef_w_trakcie"):
+            wiersze_info.append(
+                (
+                    "Operacja KSeF",
+                    "Trwa - nie wysyłaj ponownie. Sprawdź status za chwilę.",
+                    styl.KOLOR_OSTRZEZENIE,
+                )
+            )
         if faktura.get("numer_ksef"):
             etykieta_numeru = (
                 "Numer KSeF"
@@ -266,16 +296,16 @@ class SzczegolyFaktury(OknoFormularza):
                 justify="left",
             ).pack(side="left")
 
-        ctk.CTkFrame(naglowek, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(naglowek, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Pozycje",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=1, column=0, sticky="w", padx=styl.ODSTEP_DUZY)
 
-        tabela_pozycji = Tabela(self, kolumny=KOLUMNY_POZYCJI)
+        tabela_pozycji = Tabela(tresc, kolumny=KOLUMNY_POZYCJI, kolumna_skracana="nazwa")
         tabela_pozycji.grid(
             row=2,
             column=0,
@@ -284,6 +314,7 @@ class SzczegolyFaktury(OknoFormularza):
             pady=(styl.ODSTEP_MALY, styl.ODSTEP_MALY),
         )
         formatery = {
+            "ilosc": lambda p: formatowanie.formatuj_ilosc(p["ilosc"]),
             "cena_netto_grosze": lambda p: formatowanie.formatuj_kwote(
                 p["cena_netto_grosze"], faktura["waluta"]
             ),
@@ -303,7 +334,7 @@ class SzczegolyFaktury(OknoFormularza):
         tabela_pozycji.ustaw_dane(faktura["pozycje"], formatery=formatery)
 
         podsumowanie = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         podsumowanie.grid(
             row=3, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_SREDNI)
@@ -333,16 +364,16 @@ class SzczegolyFaktury(OknoFormularza):
                 font=styl.CZCIONKA_TRESC_POGRUBIONA,
                 text_color=kolor or styl.KOLOR_TEKST_GLOWNY,
             ).pack(side="right")
-        ctk.CTkFrame(podsumowanie, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(podsumowanie, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Płatności",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=4, column=0, sticky="w", padx=styl.ODSTEP_DUZY)
 
-        tabela_platnosci = Tabela(self, kolumny=KOLUMNY_PLATNOSCI, height=130)
+        tabela_platnosci = Tabela(tresc, kolumny=KOLUMNY_PLATNOSCI, height=130)
         tabela_platnosci.grid(
             row=5,
             column=0,
@@ -359,7 +390,7 @@ class SzczegolyFaktury(OknoFormularza):
         }
         tabela_platnosci.ustaw_dane(self._platnosci, formatery=formatery_platnosci)
 
-        pasek_akcji = ctk.CTkFrame(self, fg_color="transparent")
+        pasek_akcji = ctk.CTkFrame(stopka, fg_color="transparent")
         pasek_akcji.grid(
             row=6, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
         )
@@ -413,10 +444,8 @@ class SzczegolyFaktury(OknoFormularza):
                 command=self._edytuj,
             ).pack(side="left")
 
-        if faktura["status"] not in ("robocza", "anulowana") and faktura["status_ksef"] in (
-            "nie_wyslana",
-            "odrzucona",
-        ):
+        pokaz_wyslij, pokaz_sprawdz = akcje_ksef(faktura)
+        if pokaz_wyslij:
             self._przycisk_ksef = ctk.CTkButton(
                 pasek_akcji,
                 text=(
@@ -442,9 +471,7 @@ class SzczegolyFaktury(OknoFormularza):
 
         # Przerwana wysylka albo przyjeta faktura bez UPO - tylko odczyt z KSeF,
         # nic nie jest wysylane ponownie.
-        if faktura["status_ksef"] == "wysylanie_w_toku" or (
-            faktura["status_ksef"] == "przyjeta" and not faktura.get("ma_upo")
-        ):
+        if pokaz_sprawdz:
             self._przycisk_status_ksef = ctk.CTkButton(
                 pasek_akcji,
                 text="Sprawdź status KSeF",
@@ -454,7 +481,12 @@ class SzczegolyFaktury(OknoFormularza):
                 border_color=styl.KOLOR_OBRAMOWANIE,
                 text_color=styl.KOLOR_TEKST_GLOWNY,
                 hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
-                command=self._sprawdz_status_ksef,
+                # W trakcie pracy serwera wystarczy odczytac aktualny stan.
+                command=(
+                    self._odswiez_okno
+                    if faktura.get("ksef_w_trakcie")
+                    else self._sprawdz_status_ksef
+                ),
             )
             self._przycisk_status_ksef.pack(side="left", padx=(styl.ODSTEP_MALY, 0))
             # Srodowisko, do ktorego szla ta faktura, nie to z Ustawien.
@@ -495,7 +527,7 @@ class SzczegolyFaktury(OknoFormularza):
             ).pack(side="left", padx=(styl.ODSTEP_MALY, 0))
 
         if self._firma is not None and self._firma.get("nip"):
-            pasek_bialej_listy = ctk.CTkFrame(self, fg_color="transparent")
+            pasek_bialej_listy = ctk.CTkFrame(tresc, fg_color="transparent")
             pasek_bialej_listy.grid(
                 row=7, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
             )
@@ -523,7 +555,7 @@ class SzczegolyFaktury(OknoFormularza):
             self._etykieta_biala_lista.pack(side="left", padx=(styl.ODSTEP_MALY, 0))
 
         if faktura["status"] not in STATUSY_NIEUZYTECZNE_DLA_WZ:
-            pasek_wz = ctk.CTkFrame(self, fg_color="transparent")
+            pasek_wz = ctk.CTkFrame(tresc, fg_color="transparent")
             pasek_wz.grid(
                 row=8, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
             )
@@ -578,13 +610,13 @@ class SzczegolyFaktury(OknoFormularza):
 
         if self._historia_przypomnien:
             ctk.CTkLabel(
-                self,
+                tresc,
                 text="Historia przypomnień o płatności",
                 font=styl.NAGLOWEK_2,
                 text_color=styl.KOLOR_TEKST_GLOWNY,
             ).grid(row=9, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
 
-            tabela_przypomnien = Tabela(self, kolumny=KOLUMNY_PRZYPOMNIEN, height=110)
+            tabela_przypomnien = Tabela(tresc, kolumny=KOLUMNY_PRZYPOMNIEN, height=110)
             tabela_przypomnien.grid(
                 row=10, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
             )
@@ -595,13 +627,13 @@ class SzczegolyFaktury(OknoFormularza):
             tabela_przypomnien.ustaw_dane(self._historia_przypomnien, formatery=formatery_przypomnien)
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Historia zmian",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=11, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
 
-        tabela_historii = Tabela(self, kolumny=KOLUMNY_HISTORII, height=150)
+        tabela_historii = Tabela(tresc, kolumny=KOLUMNY_HISTORII, height=150)
         tabela_historii.grid(
             row=12, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
         )
@@ -613,6 +645,8 @@ class SzczegolyFaktury(OknoFormularza):
             "wykonawca": lambda w: w.get("wykonawca") or "—",
         }
         tabela_historii.ustaw_dane(self._historia_zmian, formatery=formatery_historii)
+
+        zawijaj_pasek(pasek_akcji)
 
     def _wygeneruj_wz(self) -> None:
         FormularzWzZFaktury(
@@ -763,6 +797,9 @@ class SzczegolyFaktury(OknoFormularza):
         # odczytujemy je na nowo TERAZ, tuz przed faktyczna wysylka, zamiast
         # ufac wartosci zaladowanej przy otwarciu okna (self._srodowisko_ksef).
         tekst_zwykly = self._przycisk_ksef.cget("text")
+        # Blokada juz teraz, przed odczytem srodowiska - inaczej drugie
+        # klikniecie wyslaloby dwa razy i otworzylo dwa okna.
+        ustaw_tekst_ladowania(self._przycisk_ksef, True, tekst_zwykly, "Sprawdzanie ustawień...")
 
         def zadanie_sprawdz():
             try:
@@ -781,10 +818,12 @@ class SzczegolyFaktury(OknoFormularza):
                 tekst_tak="Wyślij do produkcji",
                 niebezpieczne=True,
             ):
+                ustaw_tekst_ladowania(self._przycisk_ksef, False, tekst_zwykly)
                 return
             self._wyslij_do_ksef_faktycznie(tekst_zwykly)
 
         def blad_sprawdz(e: api_client.ApiError) -> None:
+            ustaw_tekst_ladowania(self._przycisk_ksef, False, tekst_zwykly)
             komunikat_bledu(self, e.komunikat)
 
         uruchom_w_tle(self, zadanie_sprawdz, sukces_sprawdz, blad_sprawdz)
@@ -794,19 +833,15 @@ class SzczegolyFaktury(OknoFormularza):
             self._przycisk_ksef, True, tekst_zwykly, "Wysyłanie do KSeF..."
         )
 
-        self._wykonaj_operacje_ksef(
-            self._przycisk_ksef, tekst_zwykly, api_client.wyslij_fakture_do_ksef
-        )
+        self._wykonaj_operacje_ksef(api_client.wyslij_fakture_do_ksef)
 
     def _sprawdz_status_ksef(self) -> None:
         ustaw_tekst_ladowania(
             self._przycisk_status_ksef, True, "Sprawdź status KSeF", "Sprawdzanie..."
         )
-        self._wykonaj_operacje_ksef(
-            self._przycisk_status_ksef, "Sprawdź status KSeF", api_client.sprawdz_status_ksef
-        )
+        self._wykonaj_operacje_ksef(api_client.sprawdz_status_ksef)
 
-    def _wykonaj_operacje_ksef(self, przycisk, tekst_zwykly: str, operacja) -> None:
+    def _wykonaj_operacje_ksef(self, operacja) -> None:
         def zadanie():
             return operacja(self._faktura_id)
 
@@ -817,23 +852,27 @@ class SzczegolyFaktury(OknoFormularza):
                 komunikat_bledu(self, wynik["komunikat"])
             # Status KSeF/numer/UPO/przyczyna odrzucenia mogly sie zmienic
             # niezaleznie od wyniku (patrz ksef_service.wyslij_fakture_do_ksef) -
-            # przeladuj cale okno z aktualnymi danymi (wzorem
-            # _po_dodaniu_platnosci), zamiast recznie aktualizowac fragmenty widoku.
-            faktura_id = self._faktura_id
-            nazwa_klienta = self._nazwa_klienta
-            on_zmiana = self._on_zmiana
-            master = self.master
-            on_zmiana()
-            self.destroy()
-            SzczegolyFaktury(
-                master, faktura_id=faktura_id, nazwa_klienta=nazwa_klienta, on_zmiana=on_zmiana
-            )
+            # przeladuj cale okno z aktualnymi danymi.
+            self._odswiez_okno()
 
         def blad(e: api_client.ApiError) -> None:
-            ustaw_tekst_ladowania(przycisk, False, tekst_zwykly)
+            # Po przekroczeniu czasu serwer moze nadal pracowac - stary przycisk
+            # nie moze wrocic do zycia, o akcjach decyduje swiezy stan faktury.
             komunikat_bledu(self, e.komunikat)
+            self._odswiez_okno()
 
         uruchom_w_tle(self, zadanie, sukces, blad)
+
+    def _odswiez_okno(self) -> None:
+        faktura_id = self._faktura_id
+        nazwa_klienta = self._nazwa_klienta
+        on_zmiana = self._on_zmiana
+        master = self.master
+        on_zmiana()
+        self.destroy()
+        SzczegolyFaktury(
+            master, faktura_id=faktura_id, nazwa_klienta=nazwa_klienta, on_zmiana=on_zmiana
+        )
 
     def _pobierz_upo(self) -> None:
         ustaw_tekst_ladowania(self._przycisk_upo, True, "Pobierz UPO", "Pobieranie...")

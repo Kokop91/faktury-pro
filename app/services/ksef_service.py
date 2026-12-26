@@ -3,6 +3,7 @@ import logging
 import os
 import threading
 import time
+from collections import Counter
 from contextlib import contextmanager
 
 import requests
@@ -23,6 +24,7 @@ from app.services.ksef_fa3_builder import (
     waliduj_fa3_xml,
     zbuduj_fa3_xml,
 )
+from app.services.ksef_qr import dane_z_xml
 from app.services.ksef_ustawienia import pobierz_dane_polaczenia_ksef
 
 logger = logging.getLogger(__name__)
@@ -262,6 +264,34 @@ STATUSY_FAKTURY_NIEWYSYLALNE = frozenset({StatusFaktury.ROBOCZA, StatusFaktury.A
 # Appka dziala jako jeden proces (gui/blokada_instancji.py).
 _W_TRAKCIE: set[int] = set()
 _BLOKADA_W_TRAKCIE = threading.Lock()
+# Faktury czekajace na swoja kolej w wysylce zbiorczej - w bazie maja jeszcze
+# stary status, a GUI nie moze w tym czasie proponowac ich wyslania.
+_W_KOLEJCE: Counter[int] = Counter()
+
+
+def czy_w_trakcie(faktura_id: int) -> bool:
+    """Czy ten proces wlasnie wysyla/sprawdza fakture albo ma ja w kolejce."""
+    with _BLOKADA_W_TRAKCIE:
+        return faktura_id in _W_TRAKCIE or _W_KOLEJCE[faktura_id] > 0
+
+
+@contextmanager
+def _w_kolejce(faktura_ids: list[int]):
+    oczekujace = set(faktura_ids)
+
+    def zdejmij(faktura_id: int) -> None:
+        with _BLOKADA_W_TRAKCIE:
+            if faktura_id in oczekujace:
+                oczekujace.remove(faktura_id)
+                _W_KOLEJCE[faktura_id] -= 1
+
+    with _BLOKADA_W_TRAKCIE:
+        _W_KOLEJCE.update(oczekujace)
+    try:
+        yield zdejmij
+    finally:
+        for faktura_id in list(oczekujace):
+            zdejmij(faktura_id)
 
 
 @contextmanager
@@ -337,6 +367,23 @@ def _pobierz_upo(base_url: str, naglowki: dict, session_ref: str, invoice_ref: s
         headers=naglowki,
     )
     return odpowiedz.text
+
+
+def _pobierz_xml_przyjetej(
+    base_url: str, naglowki: dict, faktura: Faktura, nip: str
+) -> bytes:
+    """XML przyjetej faktury prosto z KSeF (dla wysylek sprzed zapisywania go).
+    Bierzemy surowe bajty - od nich zalezy skrot w kodzie QR."""
+    xml = _wywolaj(
+        "GET", f"{base_url}/invoices/ksef/{faktura.numer_ksef}", headers=naglowki
+    ).content
+    nip_xml, _, numer_xml = dane_z_xml(xml)
+    if nip_xml != nip or numer_xml != faktura.numer:
+        raise KsefBlad(
+            "Dokument pobrany z KSeF ma inny NIP sprzedawcy lub numer niż ta faktura - "
+            "nie został zapisany."
+        )
+    return xml
 
 
 def _opisz_wyjatek(e: Exception) -> str:
@@ -482,6 +529,7 @@ def wyslij_fakture_do_ksef(
         faktura.status_ksef = StatusKsef.WYSYLANIE_W_TOKU
         faktura.ksef_numer_ref_sesji = None
         faktura.ksef_numer_ref_faktury = None
+        faktura.ksef_xml = None
         faktura.ksef_srodowisko = _srodowisko_adresu(base_url)
         faktura.przyczyna_odrzucenia_ksef = None
         db.commit()
@@ -514,6 +562,8 @@ def wyslij_fakture_do_ksef(
             # Zapis PRZED wyslaniem dokumentu: nawet po zamknieciu appki w
             # trakcie wysylki da sie zapytac KSeF, co trafilo do tej sesji.
             faktura.ksef_numer_ref_sesji = session_ref
+            # Te same bajty, ktore zaraz poleca do KSeF - bez nich nie ma kodu QR.
+            faktura.ksef_xml = xml_bytes
             db.commit()
 
             zaszyfrowana_faktura = _zaszyfruj_aes256_cbc(xml_bytes, klucz_symetryczny, iv)
@@ -585,7 +635,7 @@ def wyslij_fakture_do_ksef(
 
 def sprawdz_status_w_ksef(db: Session, faktura_id: int) -> dict:
     """Rozstrzyga przerwana wysylke (status wysylanie_w_toku) albo dociaga
-    brakujace UPO przyjetej faktury. NIGDY nie wysyla dokumentu. Pyta tylko to
+    brakujace UPO i XML (do kodu QR) przyjetej faktury. NIGDY nie wysyla dokumentu. Pyta tylko to
     srodowisko KSeF, do ktorego szla wysylka - gdy w Ustawieniach wybrane jest
     inne, odmawia bez laczenia sie (zapisany token nalezy do wybranego). Dla
     wysylek sprzed zapisywania srodowiska pyta o wybrane i zapamietuje je, gdy
@@ -595,8 +645,10 @@ def sprawdz_status_w_ksef(db: Session, faktura_id: int) -> dict:
     with _wylacznosc(faktura_id):
         db.refresh(faktura)
         w_toku = faktura.status_ksef == StatusKsef.WYSYLANIE_W_TOKU
-        brak_upo = faktura.status_ksef == StatusKsef.PRZYJETA and not faktura.upo_xml
-        if not (w_toku or brak_upo):
+        przyjeta = faktura.status_ksef == StatusKsef.PRZYJETA
+        brak_upo = przyjeta and not faktura.upo_xml
+        brak_xml = przyjeta and faktura.ksef_xml is None and bool(faktura.numer_ksef)
+        if not (w_toku or brak_upo or brak_xml):
             raise HTTPException(
                 status_code=400,
                 detail="Ta faktura nie ma nierozstrzygniętej wysyłki ani brakującego UPO.",
@@ -605,17 +657,29 @@ def sprawdz_status_w_ksef(db: Session, faktura_id: int) -> dict:
         session_ref = faktura.ksef_numer_ref_sesji
         invoice_ref = faktura.ksef_numer_ref_faktury
         if w_toku and not session_ref:
-            # Numer sesji jest zapisywany przed wyslaniem dokumentu, wiec jego
-            # brak oznacza, ze wysylka nie doszla do tego etapu.
+            # Wersje do 1.3.0 zapisywaly numer sesji dopiero PO wyslaniu
+            # dokumentu i nie zapisywaly srodowiska. Dla takiego rekordu wynik
+            # jest nieznany - status zostaje, zeby nie wyslac faktury drugi raz.
+            if not faktura.ksef_srodowisko:
+                return _wynik(
+                    faktura,
+                    False,
+                    "Tej wysyłki nie da się sprawdzić automatycznie: pochodzi ze starszej "
+                    "wersji programu i nie ma numeru sesji KSeF. Sprawdź w KSeF, czy faktura "
+                    "tam jest, i nie wystawiaj jej drugi raz. Ponowna wysyłka i anulowanie "
+                    "pozostają zablokowane.",
+                )
+            # Obecna wersja zapisuje numer sesji przed wyslaniem dokumentu, wiec
+            # jego brak oznacza, ze wysylka nie doszla do tego etapu.
             faktura.status_ksef = StatusKsef.NIE_WYSLANA
             db.commit()
             return _wynik(
                 faktura,
                 False,
-                "Aplikacja nie ma śladu, że dokument trafił do KSeF - można wysłać ponownie. "
-                "Jeśli wysyłka była przerwana w starszej wersji programu, najpierw sprawdź w KSeF.",
+                "Wysyłka została przerwana przed przekazaniem dokumentu do KSeF - można "
+                "wysłać ponownie.",
             )
-        if brak_upo and not (session_ref and invoice_ref):
+        if brak_upo and not brak_xml and not (session_ref and invoice_ref):
             raise HTTPException(
                 status_code=400,
                 detail="Brak numerów referencyjnych - UPO trzeba pobrać bezpośrednio z KSeF.",
@@ -643,11 +707,38 @@ def sprawdz_status_w_ksef(db: Session, faktura_id: int) -> dict:
             access_token = _uzyskaj_access_token(base_url, token, firma.nip)
             naglowki = {"Authorization": f"Bearer {access_token}"}
 
-            if brak_upo:
-                faktura.upo_xml = _pobierz_upo(base_url, naglowki, session_ref, invoice_ref)
-                faktura.ksef_srodowisko = srodowisko
-                db.commit()
-                return _wynik(faktura, True, "Pobrano UPO.")
+            if przyjeta:
+                pobrane, bledy = [], []
+                # Osobno: blad jednego pobrania nie moze zgubic drugiego.
+                if brak_upo and session_ref and invoice_ref:
+                    try:
+                        faktura.upo_xml = _pobierz_upo(
+                            base_url, naglowki, session_ref, invoice_ref
+                        )
+                        faktura.ksef_srodowisko = srodowisko
+                        db.commit()
+                        pobrane.append("UPO")
+                    except Exception as e:
+                        db.rollback()
+                        bledy.append(f"UPO: {_opisz_wyjatek(e)}")
+                if brak_xml:
+                    try:
+                        faktura.ksef_xml = _pobierz_xml_przyjetej(
+                            base_url, naglowki, faktura, firma.nip
+                        )
+                        faktura.ksef_srodowisko = srodowisko
+                        db.commit()
+                        pobrane.append("dane do kodu QR")
+                    except Exception as e:
+                        db.rollback()
+                        bledy.append(f"dane do kodu QR: {_opisz_wyjatek(e)}")
+                komunikat = f"Pobrano {' i '.join(pobrane)}." if pobrane else ""
+                if bledy:
+                    komunikat += (
+                        f" Nie udało się pobrać (środowisko {srodowisko}) - "
+                        + "; ".join(bledy)
+                    )
+                return _wynik(faktura, not bledy, komunikat.strip())
 
             if not invoice_ref:
                 # Odpowiedz na wyslanie dokumentu nie dotarla - kazda sesja
@@ -710,43 +801,45 @@ def wyslij_faktury_zbiorczo(db: Session, faktura_ids: list[int]) -> list[dict]:
     wywolywac wyslij_fakture_do_ksef() osobno dla kazdej, co przy wiekszej
     liczbie faktur oznaczaloby tyle samo pelnych cykli uwierzytelnienia."""
     faktura_ids = list(dict.fromkeys(faktura_ids))
-    firma = firma_service.pobierz_firme(db)
-    token, srodowisko = pobierz_dane_polaczenia_ksef()
-    if not token:
-        raise HTTPException(
-            status_code=400,
-            detail="Brak zapisanego tokena KSeF - wprowadź go w Ustawieniach.",
-        )
-    base_url = _adres_bazowy(srodowisko)
-
-    try:
-        access_token = _uzyskaj_access_token(base_url, token, firma.nip)
-    except Exception as e:
-        # Nie wiadomo, ktorej konkretnie faktury dotyczy blad uwierzytelnienia -
-        # ten sam komunikat dla kazdej z zadanych pozycji, status bez zmian.
-        komunikat = _opisz_wyjatek(e)
-        return [
-            {
-                "faktura_id": faktura_id,
-                "powodzenie": False,
-                "komunikat": komunikat,
-                "status_ksef": None,
-                "numer_ksef": None,
-            }
-            for faktura_id in faktura_ids
-        ]
-
-    wyniki = []
-    for faktura_id in faktura_ids:
-        try:
-            wynik = wyslij_fakture_do_ksef(
-                db, faktura_id, access_token=access_token, base_url=base_url
+    with _w_kolejce(faktura_ids) as zdejmij:
+        firma = firma_service.pobierz_firme(db)
+        token, srodowisko = pobierz_dane_polaczenia_ksef()
+        if not token:
+            raise HTTPException(
+                status_code=400,
+                detail="Brak zapisanego tokena KSeF - wprowadź go w Ustawieniach.",
             )
-        except HTTPException as e:
-            wynik = {"powodzenie": False, "komunikat": str(e.detail), "status_ksef": None}
+        base_url = _adres_bazowy(srodowisko)
+
+        try:
+            access_token = _uzyskaj_access_token(base_url, token, firma.nip)
         except Exception as e:
-            db.rollback()
-            wynik = {"powodzenie": False, "komunikat": _opisz_wyjatek(e), "status_ksef": None}
-        wynik["faktura_id"] = faktura_id
-        wyniki.append(wynik)
-    return wyniki
+            # Nie wiadomo, ktorej konkretnie faktury dotyczy blad uwierzytelnienia -
+            # ten sam komunikat dla kazdej z zadanych pozycji, status bez zmian.
+            komunikat = _opisz_wyjatek(e)
+            return [
+                {
+                    "faktura_id": faktura_id,
+                    "powodzenie": False,
+                    "komunikat": komunikat,
+                    "status_ksef": None,
+                    "numer_ksef": None,
+                }
+                for faktura_id in faktura_ids
+            ]
+
+        wyniki = []
+        for faktura_id in faktura_ids:
+            try:
+                wynik = wyslij_fakture_do_ksef(
+                    db, faktura_id, access_token=access_token, base_url=base_url
+                )
+            except HTTPException as e:
+                wynik = {"powodzenie": False, "komunikat": str(e.detail), "status_ksef": None}
+            except Exception as e:
+                db.rollback()
+                wynik = {"powodzenie": False, "komunikat": _opisz_wyjatek(e), "status_ksef": None}
+            zdejmij(faktura_id)
+            wynik["faktura_id"] = faktura_id
+            wyniki.append(wynik)
+        return wyniki

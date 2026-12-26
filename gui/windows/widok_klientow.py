@@ -1,9 +1,11 @@
 import customtkinter as ctk
 
 from gui import api_client, ikony, nastawienia, styl
+from gui.geometria import zawijaj_naglowek
 from gui.eksport_csv import eksportuj_do_csv
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import debounce_wyszukiwania, komunikat_bledu, ustaw_tekst_ladowania
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.dialog_importu_klientow import DialogImportuKlientow
 from gui.windows.formularz_klienta import FormularzKlienta
 from gui.windows.tabela import Tabela
@@ -119,6 +121,7 @@ class WidokKlientow(ctk.CTkFrame):
             hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._otworz_formularz,
         ).grid(row=0, column=4)
+        zawijaj_naglowek(pasek_naglowka)
 
         sortowanie_zapisane = nastawienia.wczytaj(_KLUCZ_SORTOWANIE)
         sortowanie_poczatkowe = (
@@ -126,7 +129,7 @@ class WidokKlientow(ctk.CTkFrame):
         )
         self._tabela = Tabela(
             self,
-            kolumny=KOLUMNY,
+            kolumny=KOLUMNY, kolumna_skracana="nazwa",
             on_wiersz_kliknij=self._otworz_edycji,
             sortowalne=True,
             sortowanie_poczatkowe=sortowanie_poczatkowe,
@@ -218,14 +221,17 @@ class WidokKlientow(ctk.CTkFrame):
             },
         )
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzKlienta(self, on_zapisano=self.odswiez)
+        return FormularzKlienta(self, on_zapisano=self.odswiez)
 
+    @jedno_okno
     def _otworz_edycji(self, wiersz: dict) -> None:
-        FormularzKlienta(self, on_zapisano=self.odswiez, klient=wiersz)
+        return FormularzKlienta(self, on_zapisano=self.odswiez, klient=wiersz)
 
+    @jedno_okno
     def _otworz_import_csv(self) -> None:
-        DialogImportuKlientow(self, on_zaimportowano=self.odswiez)
+        return DialogImportuKlientow(self, on_zaimportowano=self.odswiez)
 
     def _eksportuj_csv(self) -> None:
         ustaw_tekst_ladowania(self._przycisk_eksportuj, True, "Eksportuj do CSV", "Wczytywanie...")

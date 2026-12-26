@@ -7,6 +7,7 @@ import customtkinter as ctk
 from gui import api_client, formatowanie, styl
 from gui.drukowanie import drukuj_pdf
 from gui.watki import uruchom_w_tle
+from gui.geometria import uklad_szczegolow
 from gui.widgets_pomocnicze import (
     komunikat_bledu,
     pokaz_toast,
@@ -119,15 +120,15 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
         faktura_numer: str | None,
         kontrahent_nazwa: str | None = None,
     ) -> None:
+        tresc, _stopka = uklad_szczegolow(self)
         self._dokument = dokument
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
+        tresc.grid_rowconfigure(2, weight=1)
 
         magazyny_wg_id = {m["id"]: m["nazwa"] for m in magazyny}
         produkty_wg_id = {p["id"]: p for p in produkty}
 
         naglowek = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         naglowek.grid(
             row=0, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_DUZY, 0)
@@ -200,7 +201,7 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
                 text_color=styl.KOLOR_TEKST_GLOWNY,
                 anchor="w",
             ).pack(side="left")
-        ctk.CTkFrame(naglowek, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(naglowek, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
         pasek_akcji = ctk.CTkFrame(naglowek, fg_color="transparent")
         pasek_akcji.pack(
@@ -269,13 +270,13 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
             self._przycisk_zatwierdz.pack(side="left")
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Pozycje",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=1, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_DUZY, 0))
 
-        tabela = Tabela(self, kolumny=KOLUMNY_POZYCJI)
+        tabela = Tabela(tresc, kolumny=KOLUMNY_POZYCJI)
         tabela.grid(
             row=2,
             column=0,
@@ -303,13 +304,13 @@ class SzczegolyDokumentuMagazynowego(OknoFormularza):
         tabela.ustaw_dane(dokument["pozycje"], formatery=formatery)
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Historia zmian",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=3, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
 
-        tabela_historii = Tabela(self, kolumny=KOLUMNY_HISTORII, height=150)
+        tabela_historii = Tabela(tresc, kolumny=KOLUMNY_HISTORII, height=150)
         tabela_historii.grid(
             row=4, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
         )

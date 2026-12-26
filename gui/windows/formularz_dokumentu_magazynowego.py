@@ -145,9 +145,6 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
                 values=_ETYKIETY_TYPOW,
                 variable=self._var_typ,
                 command=self._na_zmiane_typu,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
                 state="disabled" if dok else "normal",
             ),
         )
@@ -179,9 +176,6 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
                 m,
                 values=etykiety_magazynow or ["Brak magazynów"],
                 variable=self._var_zrodlowy,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
                 state="disabled" if dok else "normal",
             ),
         )
@@ -200,9 +194,6 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
                 m,
                 values=etykiety_magazynow or ["Brak magazynów"],
                 variable=self._var_docelowy,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
                 state="disabled" if dok else "normal",
             ),
         )
@@ -247,9 +238,6 @@ class FormularzDokumentuMagazynowego(OknoFormularza):
                 m,
                 values=etykiety_klientow,
                 variable=self._var_kontrahent,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
             ),
         )
 

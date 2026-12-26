@@ -1,8 +1,10 @@
 import customtkinter as ctk
 
 from gui import api_client, formatowanie, ikony, nastawienia, styl
+from gui.geometria import zawijaj_naglowek
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.formularz_zamowienia_do_dostawcy import FormularzZamowieniaDoDostawcy
 from gui.windows.szczegoly_zamowienia_do_dostawcy import SzczegolyZamowieniaDoDostawcy
 from gui.windows.tabela import Tabela
@@ -84,9 +86,6 @@ class WidokZamowienDoDostawcy(ctk.CTkFrame):
             values=self._etykiety_statusow,
             variable=self._filtr_var,
             command=lambda _wartosc: self._na_zmiane_filtra(),
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).grid(row=0, column=3, padx=(0, styl.ODSTEP_SREDNI))
 
         ctk.CTkButton(
@@ -99,6 +98,7 @@ class WidokZamowienDoDostawcy(ctk.CTkFrame):
             hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._otworz_formularz,
         ).grid(row=0, column=4)
+        zawijaj_naglowek(pasek_naglowka)
 
         sortowanie_zapisane = nastawienia.wczytaj(_KLUCZ_SORTOWANIE)
         sortowanie_poczatkowe = (
@@ -106,7 +106,7 @@ class WidokZamowienDoDostawcy(ctk.CTkFrame):
         )
         self._tabela = Tabela(
             self,
-            kolumny=KOLUMNY,
+            kolumny=KOLUMNY, kolumna_skracana="dostawca",
             on_wiersz_kliknij=self._otworz_szczegoly,
             sortowalne=True,
             sortowanie_poczatkowe=sortowanie_poczatkowe,
@@ -195,14 +195,16 @@ class WidokZamowienDoDostawcy(ctk.CTkFrame):
             zamowienia, formatery=formatery, kolory=kolory, klucze_sortowania=klucze_sortowania
         )
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
         nazwa_dostawcy = self._dostawcy_wg_id.get(wiersz["dostawca_id"])
-        SzczegolyZamowieniaDoDostawcy(
+        return SzczegolyZamowieniaDoDostawcy(
             self,
             zamowienie_id=wiersz["id"],
             nazwa_dostawcy=nazwa_dostawcy,
             on_zmiana=self.odswiez,
         )
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzZamowieniaDoDostawcy(self, on_zapisano=self.odswiez)
+        return FormularzZamowieniaDoDostawcy(self, on_zapisano=self.odswiez)

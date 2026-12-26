@@ -4,8 +4,9 @@ import customtkinter as ctk
 
 from gui import api_client, formatowanie, styl
 from gui.watki import uruchom_w_tle
+from gui.geometria import uklad_szczegolow, zawijaj_pasek
 from gui.widgets_pomocnicze import komunikat_bledu, pokaz_toast, ustaw_tekst_ladowania
-from gui.windows.baza_formularza import OknoFormularza
+from gui.windows.baza_formularza import OknoFormularza, jedno_okno
 from gui.windows.formularz_szablonu_cyklicznego import FormularzSzablonuCyklicznego
 from gui.windows.tabela import Tabela
 
@@ -75,12 +76,12 @@ class SzczegolySzablonuCyklicznego(OknoFormularza):
         uruchom_w_tle(self, zadanie, sukces, blad)
 
     def _zbuduj_widok(self, szablon: dict) -> None:
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
-        self.grid_rowconfigure(5, weight=1)
+        tresc, stopka = uklad_szczegolow(self)
+        tresc.grid_rowconfigure(2, weight=1)
+        tresc.grid_rowconfigure(5, weight=1)
 
         naglowek = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         naglowek.grid(
             row=0, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY
@@ -132,17 +133,18 @@ class SzczegolySzablonuCyklicznego(OknoFormularza):
                 text_color=kolor or styl.KOLOR_TEKST_GLOWNY,
                 anchor="w",
             ).pack(side="left")
-        ctk.CTkFrame(naglowek, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(naglowek, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
         ctk.CTkLabel(
-            self, text="Pozycje", font=styl.NAGLOWEK_2, text_color=styl.KOLOR_TEKST_GLOWNY
+            tresc, text="Pozycje", font=styl.NAGLOWEK_2, text_color=styl.KOLOR_TEKST_GLOWNY
         ).grid(row=1, column=0, sticky="w", padx=styl.ODSTEP_DUZY)
 
-        tabela_pozycji = Tabela(self, kolumny=KOLUMNY_POZYCJI, height=140)
+        tabela_pozycji = Tabela(tresc, kolumny=KOLUMNY_POZYCJI, height=140)
         tabela_pozycji.grid(
             row=2, column=0, sticky="nsew", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_MALY, styl.ODSTEP_MALY)
         )
         formatery_pozycji = {
+            "ilosc": lambda p: formatowanie.formatuj_ilosc(p["ilosc"]),
             "cena_netto_grosze": lambda p: formatowanie.formatuj_kwote(
                 p["cena_netto_grosze"], szablon["waluta"]
             ),
@@ -150,7 +152,7 @@ class SzczegolySzablonuCyklicznego(OknoFormularza):
         }
         tabela_pozycji.ustaw_dane(szablon["pozycje"], formatery=formatery_pozycji)
 
-        pasek_akcji = ctk.CTkFrame(self, fg_color="transparent")
+        pasek_akcji = ctk.CTkFrame(stopka, fg_color="transparent")
         pasek_akcji.grid(
             row=3, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
         )
@@ -172,21 +174,21 @@ class SzczegolySzablonuCyklicznego(OknoFormularza):
             pasek_akcji,
             text="Wstrzymaj szablon" if aktywny else "Wznów szablon",
             font=styl.CZCIONKA_TRESC,
-            fg_color=styl.KOLOR_OSTRZEZENIE if aktywny else styl.KOLOR_AKCENT,
+            fg_color=styl.KOLOR_OSTRZEZENIE_PRZYCISK if aktywny else styl.KOLOR_AKCENT,
             hover_color=styl.KOLOR_AKCENT_HOVER,
             command=self._przelacz_status,
         )
         self._przycisk_status.pack(side="left")
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Historia wygenerowanych faktur",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=4, column=0, sticky="w", padx=styl.ODSTEP_DUZY)
 
         tabela_historii = Tabela(
-            self, kolumny=KOLUMNY_HISTORII, on_wiersz_kliknij=self._otworz_fakture
+            tresc, kolumny=KOLUMNY_HISTORII, on_wiersz_kliknij=self._otworz_fakture
         )
         tabela_historii.grid(
             row=5, column=0, sticky="nsew", padx=styl.ODSTEP_DUZY, pady=(styl.ODSTEP_MALY, styl.ODSTEP_DUZY)
@@ -205,6 +207,8 @@ class SzczegolySzablonuCyklicznego(OknoFormularza):
         tabela_historii.ustaw_dane(
             self._historia, formatery=formatery_historii, kolory=kolory_historii
         )
+
+        zawijaj_pasek(pasek_akcji)
 
     def _edytuj(self) -> None:
         FormularzSzablonuCyklicznego(self, on_zapisano=self._po_edycji, szablon=self._szablon)
@@ -246,10 +250,11 @@ class SzczegolySzablonuCyklicznego(OknoFormularza):
 
         uruchom_w_tle(self, zadanie, sukces, blad)
 
+    @jedno_okno
     def _otworz_fakture(self, wiersz: dict) -> None:
         from gui.windows.szczegoly_faktury import SzczegolyFaktury
 
-        SzczegolyFaktury(
+        return SzczegolyFaktury(
             self,
             faktura_id=wiersz["id"],
             nazwa_klienta=self._nazwa_klienta,

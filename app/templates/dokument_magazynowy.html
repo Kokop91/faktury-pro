@@ -68,7 +68,7 @@
             <td>{{ loop.index }}</td>
             <td>{{ pozycja.produkt.nazwa_z_kodem }}</td>
             <td>{{ pozycja.produkt.jednostka_miary }}</td>
-            <td>{{ pozycja.ilosc }}</td>
+            <td>{{ pozycja.ilosc | ilosc }}</td>
         </tr>
         {% endfor %}
         <tr>

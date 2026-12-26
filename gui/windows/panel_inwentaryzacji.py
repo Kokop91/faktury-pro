@@ -5,6 +5,7 @@ import customtkinter as ctk
 from gui import api_client, formatowanie, ikony, styl
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.formularz_inwentaryzacji import FormularzInwentaryzacji
 from gui.windows.szczegoly_inwentaryzacji import SzczegolyInwentaryzacji
 from gui.windows.tabela import Tabela
@@ -92,13 +93,15 @@ class PanelInwentaryzacji(ctk.CTkFrame):
 
         uruchom_w_tle(self, zadanie, sukces, blad, wskaznik=self._tabela)
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzInwentaryzacji(self, on_zapisano=self.odswiez)
+        return FormularzInwentaryzacji(self, on_zapisano=self.odswiez)
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
         # on_zmiana pokrywa i "zapisz postep" (nie zmienia stanu) i "zamknij
         # spis" (generuje PW/RW - ZMIENIA stan) - nie da sie ich tu rozroznic,
         # wiec bezpiecznie zawsze odswiezamy szerzej (self._on_zmiana_stanu).
-        SzczegolyInwentaryzacji(
+        return SzczegolyInwentaryzacji(
             self, inwentaryzacja_id=wiersz["id"], on_zmiana=self._on_zmiana_stanu
         )

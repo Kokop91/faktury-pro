@@ -37,7 +37,7 @@
         <tr>
             <td>{{ loop.index }}</td>
             <td>{{ pozycja.nazwa }}</td>
-            <td>{{ pozycja.ilosc }}</td>
+            <td>{{ pozycja.ilosc | ilosc }}</td>
             <td>{{ pozycja.jednostka_miary }}</td>
             <td>{{ pozycja.cena_netto_grosze | grosze_na_zlote }}</td>
             <td>{{ pozycja.stawka_vat | etykieta_stawki_vat }}</td>

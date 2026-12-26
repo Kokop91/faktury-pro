@@ -117,9 +117,6 @@ class FormularzZamowieniaDoDostawcy(OknoFormularza):
                 values=etykiety_dostawcow or ["Brak dostawców"],
                 variable=self._var_dostawca,
                 command=self._na_zmiane_dostawcy,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
             ),
         )
 
@@ -199,7 +196,7 @@ class FormularzZamowieniaDoDostawcy(OknoFormularza):
 
         # Podglad sum
         podsumowanie = ctk.CTkFrame(
-            przewijany, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            przewijany, **styl.KARTA
         )
         podsumowanie.grid(
             row=4, column=0, columnspan=2, sticky="ew", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI)
@@ -209,7 +206,7 @@ class FormularzZamowieniaDoDostawcy(OknoFormularza):
         self._etykieta_brutto = self._wiersz_podsumowania(
             podsumowanie, "Razem brutto (podgląd)", pogrubione=True
         )
-        ctk.CTkFrame(podsumowanie, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(podsumowanie, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
         # Przyciski akcji - poza przewijanym obszarem, zawsze widoczne
         pasek_przyciskow = ctk.CTkFrame(self, fg_color="transparent")
@@ -229,8 +226,11 @@ class FormularzZamowieniaDoDostawcy(OknoFormularza):
         self._przycisk_robocze = ctk.CTkButton(
             pasek_przyciskow,
             text="Zapisz jako robocze",
-            fg_color=styl.KOLOR_TEKST_DRUGORZEDNY,
-            hover_color=styl.KOLOR_TEKST_GLOWNY,
+            fg_color="transparent",
+            border_width=1,
+            border_color=styl.KOLOR_OBRAMOWANIE,
+            text_color=styl.KOLOR_TEKST_GLOWNY,
+            hover_color=styl.KOLOR_WIERSZ_NIEPARZYSTY,
             command=lambda: self._zapisz(wyslij=False),
         )
         self._przycisk_robocze.grid(row=0, column=1, sticky="ew", padx=(0, styl.ODSTEP_MALY))

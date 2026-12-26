@@ -7,6 +7,7 @@ import customtkinter as ctk
 from gui import api_client, formatowanie, styl
 from gui.drukowanie import drukuj_pdf
 from gui.watki import uruchom_w_tle
+from gui.geometria import uklad_szczegolow, zawijaj_pasek
 from gui.widgets_pomocnicze import (
     komunikat_bledu,
     pokaz_toast,
@@ -65,7 +66,7 @@ class SzczegolyZamowieniaDoDostawcy(OknoFormularza):
     ):
         super().__init__(master)
         self.title("Szczegóły zamówienia do dostawcy")
-        self.geometry("780x700")
+        self.geometry("960x700")
 
         self._zamowienie_id = zamowienie_id
         self._zamowienie: dict | None = None
@@ -113,11 +114,11 @@ class SzczegolyZamowieniaDoDostawcy(OknoFormularza):
         uruchom_w_tle(self, zadanie, sukces, blad)
 
     def _zbuduj_widok(self, zamowienie: dict) -> None:
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
+        tresc, stopka = uklad_szczegolow(self)
+        tresc.grid_rowconfigure(2, weight=1)
 
         naglowek = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         naglowek.grid(
             row=0, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY
@@ -169,16 +170,16 @@ class SzczegolyZamowieniaDoDostawcy(OknoFormularza):
                 justify="left",
             ).pack(side="left")
 
-        ctk.CTkFrame(naglowek, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(naglowek, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Pozycje",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=1, column=0, sticky="w", padx=styl.ODSTEP_DUZY)
 
-        tabela_pozycji = Tabela(self, kolumny=KOLUMNY_POZYCJI)
+        tabela_pozycji = Tabela(tresc, kolumny=KOLUMNY_POZYCJI, kolumna_skracana="nazwa")
         tabela_pozycji.grid(
             row=2,
             column=0,
@@ -187,6 +188,7 @@ class SzczegolyZamowieniaDoDostawcy(OknoFormularza):
             pady=(styl.ODSTEP_MALY, styl.ODSTEP_MALY),
         )
         formatery = {
+            "ilosc": lambda p: formatowanie.formatuj_ilosc(p["ilosc"]),
             "cena_netto_grosze": lambda p: formatowanie.formatuj_kwote(
                 p["cena_netto_grosze"], zamowienie["waluta"]
             ),
@@ -204,7 +206,7 @@ class SzczegolyZamowieniaDoDostawcy(OknoFormularza):
         tabela_pozycji.ustaw_dane(zamowienie["pozycje"], formatery=formatery)
 
         podsumowanie = ctk.CTkFrame(
-            self, fg_color=styl.KOLOR_KARTA, corner_radius=styl.PROMIEN_NAROZNIKA
+            tresc, **styl.KARTA
         )
         podsumowanie.grid(
             row=3, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_SREDNI)
@@ -228,9 +230,9 @@ class SzczegolyZamowieniaDoDostawcy(OknoFormularza):
                 font=styl.CZCIONKA_TRESC_POGRUBIONA,
                 text_color=styl.KOLOR_TEKST_GLOWNY,
             ).pack(side="right")
-        ctk.CTkFrame(podsumowanie, fg_color="transparent", height=styl.ODSTEP_MALY).pack()
+        ctk.CTkFrame(podsumowanie, fg_color="transparent", width=1, height=styl.ODSTEP_MALY).pack(pady=(0, 1))
 
-        pasek_akcji = ctk.CTkFrame(self, fg_color="transparent")
+        pasek_akcji = ctk.CTkFrame(stopka, fg_color="transparent")
         pasek_akcji.grid(
             row=4, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY)
         )
@@ -323,7 +325,7 @@ class SzczegolyZamowieniaDoDostawcy(OknoFormularza):
             ).pack(side="left")
 
         if zamowienie["status"] in STATUSY_Z_MOZLIWYM_PZ:
-            pasek_pz = ctk.CTkFrame(self, fg_color="transparent")
+            pasek_pz = ctk.CTkFrame(stopka, fg_color="transparent")
             pasek_pz.grid(
                 row=5, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
             )
@@ -352,15 +354,16 @@ class SzczegolyZamowieniaDoDostawcy(OknoFormularza):
                     command=self._wygeneruj_pz,
                 )
                 self._przycisk_wygeneruj_pz.pack(side="left")
+            zawijaj_pasek(pasek_pz)
 
         ctk.CTkLabel(
-            self,
+            tresc,
             text="Historia zmian",
             font=styl.NAGLOWEK_2,
             text_color=styl.KOLOR_TEKST_GLOWNY,
         ).grid(row=6, column=0, sticky="w", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_MALY))
 
-        tabela_historii = Tabela(self, kolumny=KOLUMNY_HISTORII, height=150)
+        tabela_historii = Tabela(tresc, kolumny=KOLUMNY_HISTORII, height=150)
         tabela_historii.grid(
             row=7, column=0, sticky="ew", padx=styl.ODSTEP_DUZY, pady=(0, styl.ODSTEP_DUZY)
         )
@@ -372,6 +375,8 @@ class SzczegolyZamowieniaDoDostawcy(OknoFormularza):
             "wykonawca": lambda w: w.get("wykonawca") or "—",
         }
         tabela_historii.ustaw_dane(self._historia_zmian, formatery=formatery_historii)
+
+        zawijaj_pasek(pasek_akcji)
 
     def _pobierz_pdf(self) -> None:
         ustaw_tekst_ladowania(self._przycisk_pdf, True, "Pobierz PDF", "Generowanie PDF...")

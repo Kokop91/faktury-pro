@@ -680,7 +680,7 @@ def _wykonaj_ksef(sciezka: str, timeout: float, **kwargs) -> requests.Response:
             raise
         raise ApiError(
             "Operacja KSeF trwa dłużej niż zwykle i może nadal być w toku. Nie wysyłaj "
-            "ponownie: odczekaj kilka minut, otwórz fakturę jeszcze raz i sprawdź jej status."
+            "ponownie: odczekaj kilka minut i użyj „Sprawdź status KSeF” w szczegółach faktury."
         ) from e
 
 

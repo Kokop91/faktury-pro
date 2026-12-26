@@ -57,9 +57,6 @@ class PanelStanowMagazynowych(ctk.CTkFrame):
             values=[WSZYSTKIE_MAGAZYNY],
             variable=self._var_magazyn,
             command=lambda wartosc: self._na_zmiane_magazyn(wartosc),
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         )
         self._menu_magazyn.grid(row=0, column=1)
 
@@ -75,7 +72,7 @@ class PanelStanowMagazynowych(ctk.CTkFrame):
             command=self._eksportuj,
         ).grid(row=0, column=3, sticky="e")
 
-        self._tabela = Tabela(self, kolumny=KOLUMNY)
+        self._tabela = Tabela(self, kolumny=KOLUMNY, kolumna_skracana="produkt_nazwa")
         self._tabela.grid(row=1, column=0, sticky="nsew")
 
     def _na_zmiane_magazyn(self, wartosc: str) -> None:

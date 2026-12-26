@@ -1,12 +1,13 @@
 import customtkinter as ctk
 
+from gui.geometria import DopasowaneDoEkranu, ekran_na_caly_pulpit
 from gui import auth, styl
 from gui.ikona_okna import ustaw_ikone
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu
 
 
-class _EkranLogowania(ctk.CTk):
+class _EkranLogowania(DopasowaneDoEkranu, ctk.CTk):
     """Pierwsze okno appki gdy haslo juz istnieje - dziala jako wlasny root Tk
     (jeszcze przed uruchomieniem lokalnego serwera FastAPI, patrz gui/main.py),
     bo logowanie jest czysto lokalna operacja (plik + bcrypt), nie wymaga
@@ -22,11 +23,10 @@ class _EkranLogowania(ctk.CTk):
         self.zalogowano = False
 
         self.title("Faktury Pro — logowanie")
-        self.geometry("380x260")
-        self.resizable(False, False)
         self.configure(fg_color=styl.KOLOR_TLO)
 
-        kontener = ctk.CTkFrame(self, fg_color="transparent")
+        kolumna = ekran_na_caly_pulpit(self, 380, 260)
+        kontener = ctk.CTkFrame(kolumna, fg_color="transparent")
         kontener.pack(
             fill="both", expand=True, padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY
         )

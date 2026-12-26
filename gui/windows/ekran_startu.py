@@ -4,13 +4,14 @@ from typing import Callable, TypeVar
 
 import customtkinter as ctk
 
+from gui.geometria import DopasowaneDoEkranu, ekran_na_caly_pulpit
 from gui import styl
 from gui.ikona_okna import ustaw_ikone
 
 T = TypeVar("T")
 
 
-class _EkranStartu(ctk.CTk):
+class _EkranStartu(DopasowaneDoEkranu, ctk.CTk):
     """Maly splash z paskiem postepu pokazywany podczas przygotowania backendu
     (prywatny Postgres + migracje Alembic + serwer FastAPI, Faza 18D) - bez
     niego ten etap (kilka sekund, dluzej przy pierwszym initdb+migracjach) byl
@@ -21,14 +22,13 @@ class _EkranStartu(ctk.CTk):
         super().__init__()
         ustaw_ikone(self)
         self.title("Faktury Pro")
-        self.geometry("360x160")
-        self.resizable(False, False)
         self.configure(fg_color=styl.KOLOR_TLO)
         # Nie pozwalamy zamknac w trakcie przygotowywania backendu - nie ma tu
         # niczego, co dałoby sie bezpiecznie przerwac w polowie initdb/migracji.
         self.protocol("WM_DELETE_WINDOW", lambda: None)
 
-        kontener = ctk.CTkFrame(self, fg_color="transparent")
+        kolumna = ekran_na_caly_pulpit(self, 360, 160)
+        kontener = ctk.CTkFrame(kolumna, fg_color="transparent")
         kontener.pack(fill="both", expand=True, padx=styl.ODSTEP_DUZY, pady=styl.ODSTEP_DUZY)
 
         ctk.CTkLabel(

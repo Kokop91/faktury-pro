@@ -5,6 +5,7 @@ import customtkinter as ctk
 from gui import api_client, formatowanie, ikony, nastawienia, styl
 from gui.watki import uruchom_w_tle
 from gui.widgets_pomocnicze import komunikat_bledu
+from gui.windows.baza_formularza import jedno_okno
 from gui.windows.formularz_dokumentu_magazynowego import FormularzDokumentuMagazynowego
 from gui.windows.szczegoly_dokumentu_magazynowego import SzczegolyDokumentuMagazynowego
 from gui.windows.tabela import Tabela
@@ -76,9 +77,6 @@ class PanelDokumentowMagazynowych(ctk.CTkFrame):
             values=_ETYKIETY_TYPOW,
             variable=self._var_typ,
             command=lambda _wartosc: self.odswiez(),
-            fg_color=styl.KOLOR_AKCENT,
-            button_color=styl.KOLOR_AKCENT,
-            button_hover_color=styl.KOLOR_AKCENT_HOVER,
         ).pack(side="left", padx=(0, styl.ODSTEP_SREDNI))
 
         ctk.CTkLabel(
@@ -205,10 +203,12 @@ class PanelDokumentowMagazynowych(ctk.CTkFrame):
 
         uruchom_w_tle(self, zadanie, sukces, blad, wskaznik=self._tabela)
 
+    @jedno_okno
     def _otworz_formularz(self) -> None:
-        FormularzDokumentuMagazynowego(self, on_zapisano=self._on_zmiana_stanu)
+        return FormularzDokumentuMagazynowego(self, on_zapisano=self._on_zmiana_stanu)
 
+    @jedno_okno
     def _otworz_szczegoly(self, wiersz: dict) -> None:
-        SzczegolyDokumentuMagazynowego(
+        return SzczegolyDokumentuMagazynowego(
             self, dokument_id=wiersz["id"], on_zmieniono=self._on_zmiana_stanu
         )

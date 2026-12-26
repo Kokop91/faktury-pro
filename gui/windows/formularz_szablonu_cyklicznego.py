@@ -126,9 +126,6 @@ class FormularzSzablonuCyklicznego(OknoFormularza):
                 m,
                 values=etykiety_klientow or ["Brak klientów"],
                 variable=self._var_klient,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
             ),
         )
 
@@ -140,9 +137,6 @@ class FormularzSzablonuCyklicznego(OknoFormularza):
                 values=_ETYKIETY_TYPOW,
                 variable=self._var_typ,
                 command=self._na_zmiane_typu,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
             ),
         )
 
@@ -153,9 +147,6 @@ class FormularzSzablonuCyklicznego(OknoFormularza):
                 m,
                 values=_ETYKIETY_CZESTOTLIWOSCI,
                 variable=self._var_czestotliwosc,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
             ),
         )
 
@@ -166,9 +157,6 @@ class FormularzSzablonuCyklicznego(OknoFormularza):
                 m,
                 values=_DNI_MIESIACA,
                 variable=self._var_dzien,
-                fg_color=styl.KOLOR_AKCENT,
-                button_color=styl.KOLOR_AKCENT,
-                button_hover_color=styl.KOLOR_AKCENT_HOVER,
             ),
         )
         ctk.CTkLabel(
@@ -180,7 +168,7 @@ class FormularzSzablonuCyklicznego(OknoFormularza):
             font=styl.CZCIONKA_DROBNA,
             text_color=styl.KOLOR_TEKST_DRUGORZEDNY,
             wraplength=680,
-            justify="left",
+            justify="left", anchor="w",
         ).grid(row=2, column=0, columnspan=2, sticky="w", padx=styl.ODSTEP_MALY, pady=(0, styl.ODSTEP_SREDNI))
 
         dzis = formatowanie.formatuj_date(date.today())
