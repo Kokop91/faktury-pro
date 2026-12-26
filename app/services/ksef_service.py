@@ -5,6 +5,7 @@ import threading
 import time
 from collections import Counter
 from contextlib import contextmanager
+from decimal import Decimal, InvalidOperation
 
 import requests
 from cryptography.hazmat.primitives import hashes, padding as sym_padding
@@ -24,7 +25,7 @@ from app.services.ksef_fa3_builder import (
     waliduj_fa3_xml,
     zbuduj_fa3_xml,
 )
-from app.services.ksef_qr import dane_z_xml
+from app.services.ksef_qr import dane_z_xml, kwota_brutto_z_xml
 from app.services.ksef_ustawienia import pobierz_dane_polaczenia_ksef
 
 logger = logging.getLogger(__name__)
@@ -377,11 +378,20 @@ def _pobierz_xml_przyjetej(
     xml = _wywolaj(
         "GET", f"{base_url}/invoices/ksef/{faktura.numer_ksef}", headers=naglowki
     ).content
-    nip_xml, _, numer_xml = dane_z_xml(xml)
-    if nip_xml != nip or numer_xml != faktura.numer:
+    nip_xml, data_xml, numer_xml = dane_z_xml(xml)
+    try:
+        brutto_xml = Decimal(kwota_brutto_z_xml(xml))
+    except (TypeError, InvalidOperation):
+        brutto_xml = None
+    if (
+        nip_xml != nip
+        or numer_xml != faktura.numer
+        or data_xml != faktura.data_wystawienia
+        or brutto_xml != Decimal(faktura.suma_brutto_grosze) / 100
+    ):
         raise KsefBlad(
-            "Dokument pobrany z KSeF ma inny NIP sprzedawcy lub numer niż ta faktura - "
-            "nie został zapisany."
+            "Dokument pobrany z KSeF ma inny NIP sprzedawcy, numer, datę lub kwotę niż "
+            "ta faktura - nie został zapisany."
         )
     return xml
 

@@ -63,6 +63,9 @@ def zbuduj_fakture_out(faktura: Faktura, dzisiaj: date | None = None) -> Faktura
     faktura.status_efektywny = oblicz_status_efektywny(faktura, dzisiaj or date.today())
     faktura.ma_upo = faktura.upo_xml is not None
     faktura.ma_xml_ksef = faktura.ksef_xml is not None
+    faktura.mozna_pobrac_upo = bool(
+        faktura.ksef_numer_ref_sesji and faktura.ksef_numer_ref_faktury
+    )
     faktura.ksef_w_trakcie = ksef_service.czy_w_trakcie(faktura.id)
     return FakturaOut.model_validate(faktura)
 

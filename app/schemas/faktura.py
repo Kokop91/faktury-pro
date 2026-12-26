@@ -180,6 +180,8 @@ class FakturaOut(BaseModel):
     ksef_w_trakcie: bool = False
     ma_upo: bool
     ma_xml_ksef: bool = False
+    # Sa numery referencyjne sesji i faktury, wiec program umie pobrac UPO.
+    mozna_pobrac_upo: bool = False
     wymaga_mpp: bool
     pozycje: list[PozycjaFakturyOut]
     suma_netto_grosze: int

@@ -4,7 +4,6 @@ Zadania w tle trafiaja do kolejki i sa wykonywane recznie, wiec test decyduje,
 co dzieje sie "w trakcie" operacji.
 """
 
-import tkinter as tk
 from unittest.mock import MagicMock
 
 import customtkinter as ctk
@@ -70,10 +69,7 @@ def _wiersz(faktura_id):
 
 @pytest.fixture(scope="module")
 def root():
-    try:
-        okno = ctk.CTk()
-    except tk.TclError as e:
-        pytest.skip(f"Brak ekranu dla Tk: {e}")
+    okno = ctk.CTk()
     # Okno poza ekranem, ale zmapowane: niezmapowane przyciski gubia zdarzenia myszy.
     okno.geometry("1200x700+-3000+-3000")
     okno.update()

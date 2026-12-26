@@ -2,6 +2,8 @@
 
 import base64
 import hashlib
+import importlib
+import re
 
 import pytest
 
@@ -136,6 +138,53 @@ def test_gui_proponuje_dociagniecie(ma_upo, ma_xml, sprawdz):
     faktura = {"status": "wystawiona", "status_ksef": "przyjeta",
                "ma_upo": ma_upo, "ma_xml_ksef": ma_xml}
     assert akcje_ksef(faktura) == (False, sprawdz)
+
+
+def test_uszkodzony_xml_nie_blokuje_pdf(db_session, atrapa, faktura_id):
+    _wyslij(db_session, faktura_id)
+    _rekord(db_session, faktura_id).ksef_xml = b"<zepsuty"
+    db_session.commit()
+    kontekst = _kontekst(db_session, faktura_id)
+    assert kontekst["ksef_qr_uri"] is None and kontekst["ksef_numer"]
+    assert pdf.generuj_pdf_faktury(db_session, faktura_id)[0].startswith(b"%PDF")
+
+
+@pytest.mark.parametrize("pole", ["P_1", "P_15"])
+def test_inna_data_lub_kwota_z_ksef_nie_jest_zapisywana(
+    monkeypatch, db_session, atrapa, faktura_id, pole
+):
+    xml = _przyjeta_sprzed_zapisu_xml(db_session, faktura_id)
+    nowa = b"2001-01-01" if pole == "P_1" else b"999999.99"
+    obcy = re.sub(rf"<{pole}>[^<]*<".encode(), f"<{pole}>".encode() + nowa + b"<", xml)
+    assert obcy != xml
+    _atrapa_pobrania(monkeypatch, atrapa, obcy)
+    assert not _sprawdz(db_session, faktura_id)["powodzenie"]
+    assert _rekord(db_session, faktura_id).ksef_xml is None
+
+
+def test_bez_numerow_referencyjnych_przycisk_znika_po_pobraniu(
+    monkeypatch, db_session, atrapa, faktura_id
+):
+    xml = _przyjeta_sprzed_zapisu_xml(db_session, faktura_id)
+    _rekord(db_session, faktura_id).upo_xml = None
+    db_session.commit()
+    _atrapa_pobrania(monkeypatch, atrapa, xml)
+    assert _sprawdz(db_session, faktura_id)["powodzenie"]
+    faktura = {"status": "wystawiona", "status_ksef": "przyjeta", "ma_upo": False,
+               "ma_xml_ksef": True, "mozna_pobrac_upo": False}
+    assert akcje_ksef(faktura) == (False, False)
+
+
+def test_qr_z_pdf_da_sie_odczytac(db_session, atrapa, faktura_id):
+    cv2 = importlib.import_module("cv2")
+    pdfium = importlib.import_module("pypdfium2")
+    _wyslij(db_session, faktura_id)
+    dokument = pdfium.PdfDocument(pdf.generuj_pdf_faktury(db_session, faktura_id)[0])
+    odczyty = [
+        cv2.QRCodeDetector().detectAndDecode(strona.render(scale=3).to_numpy()[:, :, :3].copy())[0]
+        for strona in dokument
+    ]
+    assert _kontekst(db_session, faktura_id)["ksef_link"] in odczyty
 
 
 def test_tytul_przelewu():

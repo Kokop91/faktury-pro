@@ -7,3 +7,6 @@
 pytest
 httpx
 pytest-timeout
+# Odczyt kodu QR z wygenerowanego PDF (tests/test_ksef_qr.py).
+opencv-python-headless
+pypdfium2

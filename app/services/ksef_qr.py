@@ -33,6 +33,12 @@ def dane_z_xml(xml: bytes) -> tuple[str, date, str]:
     return nip, date.fromisoformat(data), numer
 
 
+def kwota_brutto_z_xml(xml: bytes) -> str:
+    """P_15 tak, jak zapisana w pliku."""
+    parser = etree.XMLParser(resolve_entities=False, no_network=True)
+    return etree.fromstring(xml, parser).findtext("f:Fa/f:P_15", namespaces={"f": TNS})
+
+
 def link_weryfikacyjny(xml: bytes, srodowisko: str) -> str:
     nip, data_wystawienia, _ = dane_z_xml(xml)
     skrot = base64.urlsafe_b64encode(hashlib.sha256(xml).digest()).rstrip(b"=").decode("ascii")

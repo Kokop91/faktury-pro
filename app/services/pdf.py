@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from app.models.pozycja_dokumentu_magazynowego import PozycjaDokumentuMagazynowe
 from app.sciezki import katalog_bazowy
 from app.services.faktury import podsumowanie_wg_stawek
 from app.services.ksef_qr import link_weryfikacyjny, qr_data_uri
+
+logger = logging.getLogger(__name__)
 
 TEMPLATES_DIR = katalog_bazowy() / "app" / "templates"
 
@@ -128,7 +131,11 @@ def _kontekst_ksef(faktura: Faktura) -> dict:
     przyjeta = faktura.status_ksef == StatusKsef.PRZYJETA and bool(faktura.numer_ksef)
     link = None
     if przyjeta and faktura.ksef_xml and faktura.ksef_srodowisko:
-        link = link_weryfikacyjny(faktura.ksef_xml, faktura.ksef_srodowisko)
+        # Uszkodzony zapis XML nie moze zablokowac wydruku faktury.
+        try:
+            link = link_weryfikacyjny(faktura.ksef_xml, faktura.ksef_srodowisko)
+        except Exception:
+            logger.warning("Faktura %s: nie można zbudować kodu QR KSeF", faktura.id, exc_info=True)
     return {
         "ksef_numer": faktura.numer_ksef if przyjeta else None,
         "ksef_link": link,

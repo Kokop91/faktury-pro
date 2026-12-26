@@ -8,6 +8,15 @@ pierwsze wykonywalne instrukcje, przed jakimkolwiek importem `app.*`/
 """
 
 import os
+import sys
+from pathlib import Path
+
+# Python z Microsoft Store w venv potrafi nie znalezc init.tcl/tk.tcl - wskazujemy
+# biblioteki Tcl/Tk interpretera bazowego, zeby testy GUI dzialaly, a nie byly pomijane.
+for _zmienna, _katalog in (("TCL_LIBRARY", "tcl8.6"), ("TK_LIBRARY", "tk8.6")):
+    _sciezka = Path(sys.base_prefix) / "tcl" / _katalog
+    if _sciezka.is_dir():
+        os.environ[_zmienna] = str(_sciezka)
 
 from dotenv import load_dotenv
 from sqlalchemy.engine import make_url
@@ -23,7 +32,6 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 # --- Od tego miejsca wolno importowac app.*/alembic.* ---
 
-from pathlib import Path  # noqa: E402
 
 import psycopg2  # noqa: E402
 import pytest  # noqa: E402

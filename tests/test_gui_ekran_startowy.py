@@ -5,7 +5,6 @@ sekundy. Tylko Windows.
 """
 
 import sys
-import tkinter as tk
 
 import pytest
 
@@ -58,10 +57,7 @@ def _zmierz(okno):
 )
 def test_ekran_startowy_na_caly_obszar_roboczy(fabryka, monkeypatch):
     monkeypatch.setattr(profile_rejestr, "wczytaj_wszystkie", lambda: [])
-    try:
-        okno = fabryka()
-    except tk.TclError as e:
-        pytest.skip(f"Brak ekranu dla Tk: {e}")
+    okno = fabryka()
 
     w = _zmierz(okno)
 

@@ -83,7 +83,11 @@ def akcje_ksef(faktura: dict) -> tuple[bool, bool]:
         or status_ksef == "wysylanie_w_toku"
         or (
             status_ksef == "przyjeta"
-            and not (faktura.get("ma_upo") and faktura.get("ma_xml_ksef"))
+            # Bez numerow referencyjnych UPO nie da sie pobrac - nie kusimy.
+            and (
+                not faktura.get("ma_xml_ksef")
+                or (not faktura.get("ma_upo") and faktura.get("mozna_pobrac_upo", True))
+            )
         )
     )
     return wyslij, sprawdz

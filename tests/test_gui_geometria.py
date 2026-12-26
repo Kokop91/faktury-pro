@@ -76,10 +76,7 @@ def test_szablony_pdf_formatuja_ilosc(szablon):
 
 @pytest.fixture(scope="module")
 def root():
-    try:
-        okno = ctk.CTk()
-    except tk.TclError as e:
-        pytest.skip(f"Brak ekranu dla Tk: {e}")
+    okno = ctk.CTk()
     okno.geometry("300x200+-3000+-3000")
     okno.update()
     yield okno
