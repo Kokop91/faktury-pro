@@ -1,5 +1,5 @@
 {
-  "wersja": "1.3.3",
-  "url_instalatora": "https://github.com/Kokop91/faktury-pro/releases/download/v1.3.3/FakturyPro-Setup-1.3.3.exe",
-  "zmiany": "- Numer KSeF i kod QR na PDF faktur przyjętych przez KSeF.\n- Kopiowanie numeru KSeF i tytułu przelewu z faktur kosztowych.\n- Odświeżony wygląd, okna mieszczą się na ekranie, mniej uciętych napisów.\n- Faktury przyjęte wcześniej dostaną kod QR dopiero po „Sprawdź status KSeF” (token z prawem odczytu faktur).\n- KSeF nie był sprawdzany na prawdziwym ani testowym serwerze.\n- Przed aktualizacją zrób kopię zapasową. Po otwarciu bazy w 1.3.3 starsze wersje jej nie otworzą; powrót wymaga przywrócenia kopii."
+  "wersja": "1.3.4",
+  "url_instalatora": "https://github.com/Kokop91/faktury-pro/releases/download/v1.3.4/FakturyPro-Setup-1.3.4.exe",
+  "zmiany": "- XML z KSeF jest zapisywany tylko przy zgodnej dacie i kwocie faktury.\n- Uszkodzony XML nie blokuje wydruku PDF (bez kodu QR).\n- Przycisk sprawdzania KSeF znika, gdy nie da się pobrać UPO.\n- KSeF nie był sprawdzany na prawdziwym ani testowym serwerze.\n- Przed aktualizacją zrób kopię zapasową."
 }
